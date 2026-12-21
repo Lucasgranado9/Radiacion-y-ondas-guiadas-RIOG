@@ -1,4 +1,6 @@
-## 1.1 Introducción a la línea de transmisión
+## 1. Línea de transmisión
+
+### 1.1 Introducción a la línea de transmisión
 
 :::def
 Una **línea de transmisión** es una estructura destinada al **guiado controlado y acotado** de la onda electromagnética.
@@ -18,7 +20,7 @@ Así, una primera clasificación distingue:
 
 La propagación en medios guiados se puede entender tanto como una especialización de la teoría electromagnética como una extensión de la teoría de circuitos.
 
-## 1.2 La celda elemental
+### 1.2 La celda elemental
 
 Para analizar la línea planteamos un **modelo circuital equivalente**, formado por elementos concentrados pero con un comportamiento global **distribuido**.
 

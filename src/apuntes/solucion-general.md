@@ -76,7 +76,7 @@ $$ \vec a\times\vec b=\begin{vmatrix}\hat x&\hat y&\hat z\\a_x&a_y&a_z\\b_x&b_y&
 
 [[lab direccion | Onda plana en una dirección cualquiera]]
 
-### Ejemplos
+#### Ejemplos
 
 :::ex
 **Ejemplo 3.** Dos ondas planas se propagan en $\hat z$:

@@ -46,6 +46,9 @@ const T={};TEMAS.forEach((t,i)=>{T[t.id]=t;t.i=i;});
 const labTema={},oldTema={};
 for(const t of TEMAS){for(const l of t.labs)labTema[l]=t.id;for(const o of (t.old||[]))oldTema[o]=t.id;}
 const temasOf=b=>TEMAS.filter(t=>t.b===b);
+// numeración del libro: «Apartado 6», «Líneas 1.5», «Guías 2.2»
+const apRef=t=>t.extra?'Complemento':!t.n?'Introducción':(t.part?t.part+' '+t.n:'Apartado '+t.n);
+const apTitle=t=>(t.extra||!t.n?'':t.n+'. ')+t.title;
 const PROB=EXAMS[0],EXL=EXAMS.filter(e=>e.exam),EXR=EXL.slice().reverse();
 const EXBY={};for(const e of EXAMS)EXBY[e.id]=e;
 const APU=window.APUNTES||{};
@@ -65,17 +68,12 @@ function ring(p,label){const C=2*Math.PI*26;return `<div class="ring" role="img"
 
 // ---------- marco: cabecera, barra inferior ----------
 const view=$('#view'),hdr=$('#hdr');
-$('#logo').insertAdjacentHTML('afterbegin',logoSvg());
 const nav=$('#mainnav');
-nav.innerHTML=`<a href="#inicio" data-r="inicio">Inicio</a>
-<a href="#b1" data-r="b1"><span class="dot" style="background:var(--b1)"></span>Radiación</a>
-<a href="#b2" data-r="b2"><span class="dot" style="background:var(--b2)"></span>Ondas guiadas</a>
-<a href="#practicar" data-r="practicar">Practicar</a>
-<a href="#formulario" data-r="formulario">Formulario</a>`;
+nav.innerHTML=`<a href="#inicio" data-r="inicio">Inicio</a><a href="#b1" data-r="b1">Parcial 1</a><a href="#b2" data-r="b2">Parcial 2</a><a href="#practicar" data-r="practicar">Practicar</a>`;
 const tabbar=$('#tabbar');
 tabbar.innerHTML=`<a href="#inicio" data-r="inicio">${ic('home')}<span>Inicio</span></a>
-<a href="#b1" data-r="b1">${ic('wave')}<span>Radiación</span></a>
-<a href="#b2" data-r="b2">${ic('guide')}<span>Guiadas</span></a>
+<a href="#b1" data-r="b1">${ic('wave')}<span>Parcial 1</span></a>
+<a href="#b2" data-r="b2">${ic('guide')}<span>Parcial 2</span></a>
 <a href="#practicar" data-r="practicar">${ic('pen')}<span>Practicar</span></a>
 <button type="button" id="tsearch">${ic('search')}<span>Buscar</span></button>`;
 
@@ -85,12 +83,12 @@ function setCurrent(r){for(const a of $$('[data-r]'))a.dataset.r===r?a.setAttrib
 function footer(){
   const nT=TEMAS.filter(t=>!t.extra).length,nL=MODS.length,nP=PROB.items.length,nE=EXL.length;
   return h('footer',{class:'foot',html:`<div class="footin gut"><div><a href="#inicio" class="logo" aria-label="RiOG, inicio">${logoSvg()}<span><b>RiOG</b></span></a>
-<p>Portal de estudio de Radiación y Ondas Guiadas: ${nT} temas de apuntes completos, ${nL} laboratorios interactivos, ${nP} problemas y ${nE} exámenes resueltos.</p></div>
+<p>Portal de estudio de Radiación y Ondas Guiadas: ${nT} apartados de apuntes completos, ${nL} laboratorios interactivos, ${nP} problemas y ${nE} exámenes resueltos.</p></div>
 <div><h4>Bloque 1 · Radiación</h4><a href="#b1">Temario</a><a href="#t/maxwell">Ecuaciones de Maxwell</a><a href="#t/onda-plana">La onda plana</a><a href="#t/polarizacion">Polarización</a><a href="#t/paralela">Fresnel y Brewster</a></div>
 <div><h4>Bloque 2 · Ondas guiadas</h4><a href="#b2">Temario</a><a href="#t/cargada">Líneas cargadas</a><a href="#t/planares">Microstrip</a><a href="#t/guia-rectangular">Guía rectangular</a><a href="#t/smith">Carta de Smith</a></div>
 <div><h4>Recursos</h4><a href="#practicar">Practicar</a><a href="#practicar/examenes">Exámenes resueltos</a><a href="#formulario">Formulario</a><a href="#erratas">Erratas y precisiones</a></div></div>
 <div class="fbot gut"><span>Contenido basado en los apuntes de Radiación y Ondas Guiadas (UAB). Las soluciones de problemas y exámenes son nuestras.</span><span>Versión 2.0 · diciembre de 2026</span></div>`});}
-function mount(...nodes){view.innerHTML='';const w=h('div',{class:'enter'},...nodes);view.append(w,footer());return w;}
+function mount(...nodes){view.innerHTML='';const w=h('div',{class:'enter'},...nodes);view.append(w);return w;}
 // las fórmulas anchas se pueden desplazar con el teclado
 function scrollables(root){const run=()=>{for(const e of $$('.eq, .tb, .exq-q, .exsol, figure.dia, .tex',root||view)){if(e.scrollWidth>e.clientWidth){e.tabIndex=0;if(!e.getAttribute('role'))e.setAttribute('role','group');if(!e.getAttribute('aria-label'))e.setAttribute('aria-label','Contenido desplazable horizontalmente');}}};requestAnimationFrame(run);setTimeout(run,500);}
 function crumbs(parts){return h('div',{class:'eyebrow',html:parts.map((p,i)=>(i?'<span class="sep" aria-hidden="true">›</span>':'')+(p[1]?`<a href="${p[1]}">${esc(p[0])}</a>`:`<span>${esc(p[0])}</span>`)).join('')});}
@@ -101,10 +99,10 @@ function home(){
   const page=h('div',{class:'page gut home'});
   page.append(h('header',{class:'hhead',html:`<h1 class="h-l" id="hh">Radiación y Ondas Guiadas</h1><p class="lead">Elige el parcial que estás preparando.</p>`}));
   const last=store.get('riog-last',null);
-  if(last&&T[last.t]){const t=T[last.t],B=BLOQUES[t.b];page.append(h('a',{class:'resume '+B.cls,href:'#t/'+t.id+(last.tab&&last.tab!=='apuntes'?'/'+last.tab:''),html:`<span class="ic">${ic('book')}</span><span><small>Continuar donde lo dejaste</small><b>${t.extra?'':'Tema '+esc(t.n)+'. '}${esc(t.title)}</b></span>${I(IC.chev,' class="arr" width="18" height="18"')}`}));}
+  if(last&&T[last.t]){const t=T[last.t],B=BLOQUES[t.b];page.append(h('a',{class:'resume '+B.cls,href:'#t/'+t.id+(last.tab&&last.tab!=='apuntes'?'/'+last.tab:''),html:`<span class="ic">${ic('book')}</span><span><small>Continuar donde lo dejaste</small><b>${esc(apTitle(t))}</b></span>${I(IC.chev,' class="arr" width="18" height="18"')}`}));}
   const bl=h('nav',{class:'hblocks','aria-label':'Parciales'});
   for(const b of [1,2]){const B=BLOQUES[b],pr=blockProg(b);
-    bl.append(h('a',{class:'hb '+B.cls,href:'#'+B.id,html:`<span class="tag ${B.id}">${B.exam}</span><b>${esc(B.title)}</b><small>${pr.N} temas · ${pr.n} estudiados</small><span class="bar" aria-hidden="true"><i style="width:${Math.round(pr.p*100)}%"></i></span>${I(IC.chev,' class="arr"')}`}));}
+    bl.append(h('a',{class:'hb '+B.cls,href:'#'+B.id,html:`<span class="tag ${B.id}">${B.exam}</span><b>${esc(B.title)}</b><small>${pr.N} apartados · ${pr.n} estudiados</small><span class="bar" aria-hidden="true"><i style="width:${Math.round(pr.p*100)}%"></i></span>${I(IC.chev,' class="arr"')}`}));}
   page.append(bl);
   const more=h('nav',{class:'hmore','aria-label':'Otros accesos'});
   more.innerHTML=`<a href="#practicar">${ic('pen')}<span>Practicar exámenes</span></a><a href="#formulario">${ic('sigma')}<span>Formulario</span></a>`;
@@ -120,14 +118,14 @@ function blockPage(b){
   const page=h('div',{class:'page gut '+B.cls});
   page.append(h('header',{class:'bhead',html:`<div class="eyebrow"><span class="tag ${B.id}">${B.exam}</span><span>Bloque ${b}</span></div>
 <div class="row1"><div><h1 class="h-xl" style="margin-top:12px">${esc(B.title)}</h1><p class="lead">${esc(B.short)}</p></div>
-<div class="bstats">${ring(pr.p,`Progreso: ${pr.n} de ${pr.N} temas`)}<div><b>${pr.n} de ${pr.N}</b><small>temas estudiados</small></div></div></div>`}));
+<div class="bstats">${ring(pr.p,`Progreso: ${pr.n} de ${pr.N} apartados`)}<div><b>${pr.n} de ${pr.N}</b><small>apartados estudiados</small></div></div></div>`}));
   for(const [g,ids] of B.groups){
     const list=h('div',{class:'list'});
     for(const id of ids){const t=T[id];const q=(TEMA_Q[id]||[]).length,done=DONE.has(id);
       const meta=[];if(APU[id])meta.push(`<span class="mini">${ic('book')}${minutes(APU[id])} min</span>`);else if(t.extra)meta.push(`<span class="mini">${ic('book')}complemento</span>`);
       if(t.labs.length)meta.push(`<span class="mini">${ic('flask')}${t.labs.length===1?'1 laboratorio':t.labs.length+' laboratorios'}</span>`);
       if(q)meta.push(`<span class="mini">${ic('pen')}${q} ${q===1?'ejercicio':'ejercicios'}</span>`);
-      list.append(h('a',{class:'trow'+(done?' done':''),href:'#t/'+id,html:`<span class="n" aria-hidden="true">${done?ic('check'):esc(t.n)}</span><span><b>${t.extra?'':'Tema '+esc(t.n)+'. '}${esc(t.title)}</b><small>${esc(t.short)}</small><span class="meta">${meta.join('')}</span></span>${I(IC.chev,' class="chev"')}<span class="sr">${done?'(estudiado)':''}</span>`}));}
+      list.append(h('a',{class:'trow'+(done?' done':''),href:'#t/'+id,html:`<span class="n" aria-hidden="true">${done?ic('check'):esc(t.extra?'S':(t.n||'·'))}</span><span><b>${esc(t.title)}</b><small>${esc(t.short)}</small><span class="meta">${meta.join('')}</span></span>${I(IC.chev,' class="chev"')}<span class="sr">${done?'(estudiado)':''}</span>`}));}
     page.append(h('section',{class:'group'},h('h2',null,g),list));}
   page.append(h('div',{class:'callout',html:`<div><b>¿Listo para el ${B.exam.toLowerCase()}?</b><p>Practica con los problemas y las preguntas de examen de este bloque.</p></div><a class="btn fill" href="#practicar/${B.id}">Practicar el bloque ${b}</a>`}));
   mount(page);return null;
@@ -151,7 +149,7 @@ function questionCard(e,it,i,opt={}){
   if(it.parts){for(const p of it.parts){const [btn,sol]=mkSol(p.sol);card.append(h('div',{class:'expart'},h('div',{class:'exq-q'},h('b',{class:'pl'},p.l+' '),h('span',{html:p.q})),btn,sol));}}
   else if(it.sol){const [btn,sol]=mkSol((it.opts?'<p class="res">Respuesta correcta: '+LET[it.ans]+')</p>':'')+it.sol);card.append(btn,sol);}
   const lk=itemTemas(it);
-  if(lk.length&&!opt.noLinks)card.append(h('div',{class:'chips',style:'margin-top:14px',html:lk.map(id=>`<a href="#t/${id}">Tema ${esc(T[id].n)} · ${esc(T[id].title)}</a>`).join('')}));
+  if(lk.length&&!opt.noLinks)card.append(h('div',{class:'chips',style:'margin-top:14px',html:lk.map(id=>`<a href="#t/${id}">${esc(apRef(T[id]))} · ${esc(T[id].title)}</a>`).join('')}));
   card._reveal=reveal;card._ol=()=>ol;return card;}
 function revealToggle(list){let on=false;const b=h('button',{type:'button',class:'btn plain sm','aria-pressed':'false'},'Mostrar todas las soluciones');
   b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',String(on));b.textContent=on?'Ocultar todas las soluciones':'Mostrar todas las soluciones';
@@ -168,15 +166,15 @@ function temaPage(id,tab,labId){
   const ts=temasOf(t.b),idx=ts.indexOf(t);
   const page=h('div',{class:'page gut '+B.cls});
   // barra lateral con el temario del bloque
-  const side=h('nav',{class:'side','aria-label':'Temas del '+B.exam});
+  const side=h('nav',{class:'side','aria-label':'Apartados del '+B.exam});
   side.append(h('h2',null,'Bloque '+t.b+' · '+B.title));
-  for(const [g,ids] of B.groups){side.append(h('div',{class:'gh'},g));for(const tid of ids){const x=T[tid];side.append(h('a',{href:'#t/'+tid,class:DONE.has(tid)?'done':'','aria-current':tid===id?'page':false},h('span',null,x.n),x.title));}}
+  for(const [g,ids] of B.groups){side.append(h('div',{class:'gh'},g));for(const tid of ids){const x=T[tid];side.append(h('a',{href:'#t/'+tid,class:DONE.has(tid)?'done':'','aria-current':tid===id?'page':false},h('span',null,x.extra?'':x.n),x.title));}}
   const main=h('div',{class:'tmain',style:'min-width:0'});
-  main.append(h('header',{class:'thead'},crumbs([[B.exam+' · '+B.title,'#'+B.id],[t.extra?'Complemento':'Tema '+t.n,null]]),
+  main.append(h('header',{class:'thead'},crumbs([[B.exam+' · '+B.title,'#'+B.id],[apRef(t),null]]),
     h('h1',{class:'h-l',tabindex:'-1',id:'ttl'},t.title),h('p',{class:'lead'},t.short),
     h('div',{class:'tmeta',html:(APU[id]?`<span class="mini">${ic('book')}${minutes(APU[id])} min de lectura</span>`:'')+(t.pdf?`<span class="mini">${ic('file')}PDF, págs. ${t.pdf[0]}–${t.pdf[1]}</span>`:`<span class="mini">${ic('file')}Complemento: no está en el PDF</span>`)+(DONE.has(id)?`<span class="tag ok">${ic('check')}Estudiado</span>`:'')})));
   // control segmentado (pestañas)
-  const seg=h('div',{class:'segc',role:'tablist','aria-label':'Secciones del tema'});
+  const seg=h('div',{class:'segc',role:'tablist','aria-label':'Secciones del apartado'});
   const panel=h('div',{class:'tabpanel',role:'tabpanel',id:'tp',tabindex:'-1'});
   const btns={};
   for(const [k,l,i] of avail){const cnt=k==='lab'?t.labs.length:k==='practica'?qs.length:0;
@@ -199,7 +197,7 @@ function temaPage(id,tab,labId){
       tocObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){for(const a of $$('a',toc))a.classList.toggle('on',a.dataset.to===e.target.id);}},{rootMargin:'-80px 0px -70% 0px'});hs.forEach(x=>tocObs.observe(x));}
   }else if(tab==='lab'){
     const lid=t.labs.includes(labId)?labId:t.labs[0];const L=byId[lid];
-    if(t.labs.length>1){const sub=h('div',{class:'segc sub',role:'group','aria-label':'Laboratorios del tema'});
+    if(t.labs.length>1){const sub=h('div',{class:'segc sub',role:'group','aria-label':'Laboratorios del apartado'});
       for(const l of t.labs){const b=h('button',{type:'button','aria-pressed':String(l===lid),onclick:()=>{location.hash='#t/'+id+'/lab/'+l;}},byId[l]?byId[l].title:l);sub.append(b);}panel.append(sub);}
     if(L){panel.append(h('h2',{class:'h-m',style:'margin:14px 0 10px'},L.title,L.is3d&&!/3D/.test(L.title)?h('span',{class:'tag',style:'margin-left:10px;vertical-align:4px'},'3D'):null));
       const intro=h('div',{class:'labintro theory',html:L.theory||''});panel.append(intro);
@@ -211,17 +209,17 @@ function temaPage(id,tab,labId){
   }else{
     const list=h('div',{class:'exlist'});
     for(const [e,it,i] of qs)list.append(questionCard(e,it,i,{showSrc:true,noId:true,noLinks:true}));
-    panel.append(h('div',{class:'exbar'},h('p',{class:'note'},'Problemas y preguntas de examen que se resuelven con lo que se ve en este tema. Intenta cada uno antes de abrir la solución.'),revealToggle(list)),list);
+    panel.append(h('div',{class:'exbar'},h('p',{class:'note'},'Problemas y preguntas de examen que se resuelven con lo que se ve en este apartado. Intenta cada uno antes de abrir la solución.'),revealToggle(list)),list);
     typeset(list);
   }
   // marcar como estudiado y paginación
   const db=h('button',{type:'button',class:'btn donebtn '+(DONE.has(id)?'':'fill'),'aria-pressed':String(DONE.has(id))});
   const setDB=()=>{const d=DONE.has(id);db.setAttribute('aria-pressed',String(d));db.className='btn donebtn '+(d?'plain':'fill');db.innerHTML=d?ic('check')+'Estudiado':'Marcar como estudiado';};setDB();
-  db.onclick=()=>{DONE.has(id)?DONE.delete(id):DONE.add(id);saveDone();setDB();const a=$('.side a[aria-current="page"]');if(a)a.classList.toggle('done',DONE.has(id));toast(DONE.has(id)?'Tema marcado como estudiado':'Marca quitada');};
-  main.append(h('div',{class:'donebar'},h('div',null,h('b',null,'¿Has terminado este tema?'),h('small',null,'Tu progreso se guarda en este navegador.')),db));
+  db.onclick=()=>{DONE.has(id)?DONE.delete(id):DONE.add(id);saveDone();setDB();const a=$('.side a[aria-current="page"]');if(a)a.classList.toggle('done',DONE.has(id));toast(DONE.has(id)?'Apartado marcado como estudiado':'Marca quitada');};
+  main.append(h('div',{class:'donebar'},h('div',null,h('b',null,'¿Has terminado este apartado?'),h('small',null,'Tu progreso se guarda en este navegador.')),db));
   const pg=h('div',{class:'pager'});
-  if(idx>0){const p=ts[idx-1];pg.append(h('a',{href:'#t/'+p.id},h('small',null,'← Anterior'),h('b',null,(p.extra?'':'Tema '+p.n+'. ')+p.title)));}
-  if(idx<ts.length-1){const n=ts[idx+1];pg.append(h('a',{href:'#t/'+n.id,class:'nx'},h('small',null,'Siguiente →'),h('b',null,(n.extra?'':'Tema '+n.n+'. ')+n.title)));}
+  if(idx>0){const p=ts[idx-1];pg.append(h('a',{href:'#t/'+p.id},h('small',null,'← Anterior'),h('b',null,apTitle(p))));}
+  if(idx<ts.length-1){const n=ts[idx+1];pg.append(h('a',{href:'#t/'+n.id,class:'nx'},h('small',null,'Siguiente →'),h('b',null,apTitle(n))));}
   else pg.append(h('a',{href:'#practicar/'+B.id,class:'nx'},h('small',null,'Siguiente →'),h('b',null,'Practicar el '+B.exam.toLowerCase())));
   main.append(pg);
   page.append(h('div',{class:'tlayout'+(toc?' wide':'')},side,main,toc));
@@ -260,7 +258,7 @@ function practice(sub){
   let kind=['problemas','examenes','tests'].includes(sub)?sub:'todo',blk=sub==='b1'?1:sub==='b2'?2:0;
   const page=h('div',{class:'page gut'});
   page.append(h('header',{class:'thead'},h('div',{class:'eyebrow'},'Para el examen'),h('h1',{class:'h-xl',style:'margin-top:10px',tabindex:'-1'},'Practicar'),
-    h('p',{class:'lead'},'Problemas resueltos y exámenes de convocatorias anteriores. Elige el parcial que preparas: cada pregunta está etiquetada con su bloque y enlaza al tema donde se explica.')));
+    h('p',{class:'lead'},'Problemas resueltos y exámenes de convocatorias anteriores. Elige el parcial que preparas: cada pregunta está etiquetada con su bloque y enlaza al apartado donde se explica.')));
   const f1=h('div',{class:'segc',role:'group','aria-label':'Parcial'}),f2=h('div',{class:'segc',role:'group','aria-label':'Tipo'});
   const body=h('div');
   const mk=(g,opts,get,set)=>{for(const [k,l] of opts){const b=h('button',{type:'button',html:l});b.onclick=()=>{set(k);draw();};g.append(b);}};
@@ -274,7 +272,7 @@ function practice(sub){
     if(kind==='todo'||kind==='problemas'){
       const items=PROB.items.map((it,i)=>[it,i]).filter(([it])=>!blk||itemBlocks(it).includes(blk));
       if(items.length){body.append(h('div',{class:'secth',html:`<div><h2 class="h-m">Problemas resueltos</h2><p>Problemas tipo, uno por idea, con la solución desarrollada.</p></div><a class="btn plain sm" href="#problemas">Abrir todos en una página</a>`}));
-        body.append(h('div',{class:'cards'},...items.map(([it,i])=>h('a',{class:'pcard',href:'#problemas-'+(i+1),html:`<div class="top"><span class="k">P${i+1}</span><span class="chips">${itemBlocks(it).map(b=>`<span class="tag b${b}">B${b}</span>`).join('')}</span></div><b>${esc(it.t||it.n)}</b><small>${esc(it.sum||'')}</small><div class="chips">${itemTemas(it).slice(0,2).map(id=>`<span>Tema ${esc(T[id].n)}</span>`).join('')}</div>`}))));}}
+        body.append(h('div',{class:'cards'},...items.map(([it,i])=>h('a',{class:'pcard',href:'#problemas-'+(i+1),html:`<div class="top"><span class="k">P${i+1}</span><span class="chips">${itemBlocks(it).map(b=>`<span class="tag b${b}">B${b}</span>`).join('')}</span></div><b>${esc(it.t||it.n)}</b><small>${esc(it.sum||'')}</small><div class="chips">${itemTemas(it).slice(0,2).map(id=>`<span>${esc(apRef(T[id]))}</span>`).join('')}</div>`}))));}}
     for(const [k,lab,flt] of [['examenes','Exámenes',e=>e.kind!=='Test'],['tests','Tests',e=>e.kind==='Test']]){
       if(kind!=='todo'&&kind!==k)continue;
       const ex=EXR.filter(flt).filter(e=>!blk||examBlocks(e).includes(blk)||(!examBlocks(e).length));
@@ -293,7 +291,7 @@ function examPage(e,qi){
   const bl=examBlocks(e);
   page.append(h('header',{class:'thead'},crumbs([['Practicar','#practicar'],[e.exam?(e.kind==='Test'?'Tests':'Exámenes'):'Problemas','#practicar/'+(e.exam?(e.kind==='Test'?'tests':'examenes'):'problemas')]]),
     h('h1',{class:'h-l',tabindex:'-1'},e.exam?e.title:'Problemas resueltos'),
-    h('p',{class:'lead'},e.exam?(e.date+' · '+e.meta):'Problemas tipo de los dos bloques, con la solución desarrollada y enlazados a su tema.'),
+    h('p',{class:'lead'},e.exam?(e.date+' · '+e.meta):'Problemas tipo de los dos bloques, con la solución desarrollada y enlazados a su apartado.'),
     h('div',{class:'tmeta',html:bl.map(b=>`<span class="tag b${b}">${BLOQUES[b].exam} · ${BLOQUES[b].title}</span>`).join('')})));
   const list=h('div',{class:'exlist'});
   e.items.forEach((it,i)=>list.append(questionCard(e,it,i)));
@@ -359,7 +357,7 @@ function openPop(){if(pop){closePop();return;}
   const seg=(label,opts,val,set)=>{const g=h('div',{class:'segc',role:'group','aria-label':label});for(const [k,l] of opts){const b=h('button',{type:'button','aria-pressed':String(k===val),html:l});b.onclick=()=>{set(k);[...g.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};g.append(b);}return g;};
   pop.append(h('h3',null,'Apariencia'),seg('Tema de color',[['system','Auto'],['light','Claro'],['dark','Oscuro']],theme,k=>{theme=k;store.set('riog-theme',k);applyTheme();}),
     h('h3',null,'Tamaño del texto'),seg('Tamaño del texto',[['m','<span style="font-size:13px">A</span>'],['l','<span style="font-size:16px">A</span>'],['xl','<span style="font-size:19px">A</span>']],size,k=>{size=k;store.set('riog-size',k);applySize();}),
-    h('h3',null,'Progreso'),h('div',{class:'row2'},h('span',null,DONE.size+' temas estudiados'),h('button',{type:'button',class:'btn plain sm',onclick:()=>{if(!DONE.size)return;DONE=new Set();saveDone();toast('Progreso reiniciado');closePop();route();}},'Reiniciar')));
+    h('h3',null,'Progreso'),h('div',{class:'row2'},h('span',null,DONE.size+' apartados estudiados'),h('button',{type:'button',class:'btn plain sm',onclick:()=>{if(!DONE.size)return;DONE=new Set();saveDone();toast('Progreso reiniciado');closePop();route();}},'Reiniciar')));
   $('#setwrap').append(pop);$('#setbtn').setAttribute('aria-expanded','true');pop.querySelector('button').focus();}
 $('#setbtn').innerHTML=ic('aa');
 $('#setbtn').addEventListener('click',e=>{e.stopPropagation();openPop();});
@@ -372,8 +370,8 @@ const ALIAS=[['poynting','potencia densidad flujo'],['polarizacion','circular li
 const alias=t=>ALIAS.filter(([a])=>t.includes(a)).map(([,b])=>b).join(' ');
 function buildIndex(){INDEX=[];
   for(const t of TEMAS){const body=plain(APU[t.id]||fallbackApuntes(t));const B=BLOQUES[t.b];
-    INDEX.push({href:'#t/'+t.id,num:t.n,t:t.title,s:t.short,k:'Tema · '+B.exam,body,nt:norm(t.title)+' '+alias(norm(t.title)),ns:norm(t.short+' '+B.title)+' '+alias(norm(t.short)),nb:norm(body)});
-    for(const l of t.labs){const L=byId[l];if(!L)continue;INDEX.push({href:'#t/'+t.id+'/lab/'+l,num:'Lab',t:L.title,s:L.short||'',k:'Laboratorio'+(L.is3d?' 3D':'')+' · tema '+t.n,body:'',nt:norm(L.title)+' '+alias(norm(L.title)),ns:norm(L.short||''),nb:norm(plain(L.theory))});}}
+    INDEX.push({href:'#t/'+t.id,num:t.n,t:t.title,s:t.short,k:apRef(t)+' · '+B.exam,body,nt:norm(t.title)+' '+alias(norm(t.title)),ns:norm(t.short+' '+B.title)+' '+alias(norm(t.short)),nb:norm(body)});
+    for(const l of t.labs){const L=byId[l];if(!L)continue;INDEX.push({href:'#t/'+t.id+'/lab/'+l,num:'Lab',t:L.title,s:L.short||'',k:'Laboratorio'+(L.is3d?' 3D':'')+' · '+apRef(t),body:'',nt:norm(L.title)+' '+alias(norm(L.title)),ns:norm(L.short||''),nb:norm(plain(L.theory))});}}
   for(const r of RECURSOS)INDEX.push({href:'#'+r.id,num:'·',t:r.title,s:r.short,k:'Recurso',body:'',nt:norm(r.title),ns:norm(r.short),nb:norm(plain((byId[r.old]||{}).html))});
   for(const e of EXAMS){if(e.exam)INDEX.push({href:'#'+e.id,num:e.year,t:e.title,s:e.meta+' · '+e.topics.join(', '),k:e.kind==='Test'?'Test':'Examen',body:'',nt:norm(e.title+' examen '+e.short),ns:norm(e.topics.join(' ')+' '+(e.date||'')),nb:''});
     e.items.forEach((it,i)=>{const body=plain((it.q||'')+' '+(it.parts||[]).map(p=>p.q).join(' '));
@@ -389,7 +387,7 @@ function hl(text,q){const toks=norm(q).split(/\s+/).filter(t=>t.length>1);let s=
   const n=norm(text);const marks=[];for(const t of toks){let i=n.indexOf(t);while(i>=0){marks.push([i,i+t.length]);i=n.indexOf(t,i+t.length);}}
   if(!marks.length)return s;marks.sort((a,b)=>a[0]-b[0]);let r='',p=0;for(const [a,b] of marks){if(a<p)continue;r+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b;}return r+esc(text.slice(p));}
 const dlg=h('div',{class:'sdlg',id:'sdlg',hidden:true,role:'dialog','aria-modal':'true','aria-label':'Buscar'});
-const inp=h('input',{type:'search',class:'sq',placeholder:'Buscar temas, fórmulas, laboratorios, exámenes…',autocomplete:'off',spellcheck:'false','aria-controls':'sres','aria-label':'Buscar',role:'combobox','aria-expanded':'true','aria-autocomplete':'list'});
+const inp=h('input',{type:'search',class:'sq',placeholder:'Buscar apartados, fórmulas, laboratorios, exámenes…',autocomplete:'off',spellcheck:'false','aria-controls':'sres','aria-label':'Buscar',role:'combobox','aria-expanded':'true','aria-autocomplete':'list'});
 const res=h('ul',{class:'sres',id:'sres',role:'listbox','aria-label':'Resultados'});
 dlg.append(h('div',{class:'sbox'},h('div',{class:'shead'},h('span',{'aria-hidden':'true',html:'<svg class="smag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'}),inp,h('button',{type:'button',class:'sx',onclick:()=>closeS()},'Cerrar')),res,
   h('div',{class:'shint',html:'<span><kbd>↑</kbd><kbd>↓</kbd> moverse</span><span><kbd>↵</kbd> abrir</span><span><kbd>esc</kbd> cerrar</span>'})));

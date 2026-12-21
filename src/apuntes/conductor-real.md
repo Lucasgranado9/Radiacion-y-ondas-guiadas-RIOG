@@ -22,7 +22,7 @@ En un buen conductor la constante de atenuación y la de fase son **iguales**. P
 
 $$ \vec E(z)=\hat xE^+e^{-j\tilde\beta z}=\hat xE^+e^{-\sqrt{\frac{\omega\mu\sigma}{2}}\,z}\,e^{-j\sqrt{\frac{\omega\mu\sigma}{2}}\,z} $$ (107)
 
-### Profundidad de penetración y efecto pelicular
+#### Profundidad de penetración y efecto pelicular
 
 Se define la **profundidad de penetración** (o *skin depth*) $\delta$:
 

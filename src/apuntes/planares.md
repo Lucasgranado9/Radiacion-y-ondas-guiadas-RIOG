@@ -2,7 +2,7 @@
 
 La teoría de la línea vale para cualquier estructura de dos conductores. En la práctica, la mayoría de circuitos de RF y microondas usan **líneas planares**, fabricadas por fotolitografía sobre un sustrato dieléctrico. Veremos la stripline y la microstrip, con expresiones cerradas para **analizarlas** (de la geometría a $Z_0$) y **diseñarlas** (de $Z_0$ a la geometría).
 
-### 2.1 Línea planar stripline
+### 2.1 Línea de transmisión planar: stripline
 
 Una **stripline** es una pista metálica de anchura $W$ situada entre **dos planos de masa** separados una distancia $b$, con toda la región entre ellos rellena de un dieléctrico de permitividad $\varepsilon_r$. Se fabrica imprimiendo la pista sobre un sustrato de grosor $b/2$ y cerrándola con otro sustrato igual.
 

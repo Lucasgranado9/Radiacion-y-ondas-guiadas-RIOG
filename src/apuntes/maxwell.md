@@ -103,7 +103,7 @@ $$ \operatorname{rot}\vec A=\nabla\times\vec A=\begin{vmatrix}\hat x&\hat y&\hat
 
 En electrostática el campo eléctrico es **irrotacional**, $\nabla\times\vec E=0$, y por tanto existe un potencial tal que $\vec E(\vec r)=-\nabla\phi$.
 
-## Resumen: forma integral y forma diferencial
+#### Resumen: forma integral y forma diferencial
 
 La tabla recoge las ecuaciones de Maxwell en el dominio temporal y la ecuación de continuidad (conservación de la carga).
 
@@ -133,7 +133,7 @@ La tabla recoge las ecuaciones de Maxwell en el dominio temporal y la ecuación 
 Las cuatro leyes de Maxwell son la base del electromagnetismo. Faraday y Ampère–Maxwell **acoplan** los campos eléctrico y magnético: uno variable genera el otro. Ese acoplamiento es lo que permite que exista la onda electromagnética.
 :::
 
-### Relaciones constitutivas
+#### Relaciones constitutivas
 
 Las ecuaciones de Maxwell están acopladas: para conocer el campo eléctrico necesitamos la densidad de flujo magnético y viceversa. Para cerrarlas se usan las **relaciones constitutivas**, que en el espacio libre (medio lineal, isótropo y homogéneo) son:
 

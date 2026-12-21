@@ -5,7 +5,7 @@ La señal se atenúa por las pérdidas del **dieléctrico** que rellena la guía
 - Las pérdidas de los **conductores** dependen de la distribución de los campos, así que hay que calcularlas **para cada modo**.
 - Si la guía está completamente rellena de dieléctrico, las del **dieléctrico** se obtienen directamente de la constante de propagación.
 
-### Pérdidas en el dieléctrico
+#### Pérdidas en el dieléctrico
 
 Incluimos la permitividad compleja $\varepsilon=\varepsilon_0\varepsilon_r(1-j\tan\delta)$ en la constante de propagación y, para $\tan\delta\ll1$, aproximamos con Taylor:
 
@@ -21,7 +21,7 @@ $$ \alpha_{d,TEM}=\frac{k\tan\delta}{2} $$ (62)
 
 Como en la guía $\beta<k$, **el mismo dieléctrico atenúa más en una guía que en un modo TEM**, sobre todo cerca del corte (donde $\beta\to0$).
 
-### Pérdidas en los conductores: modo TE₁₀
+#### Pérdidas en los conductores: modo TE₁₀
 
 Las calculamos para el modo dominante con el **método de la perturbación** (el mismo que en el coaxial). Sin reflexiones, la potencia decae como
 

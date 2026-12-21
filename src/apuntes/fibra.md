@@ -8,7 +8,7 @@ Una fibra está formada por dos cilindros concéntricos de dieléctrico: el **n�
 
 [[fig p109_53 | <b>Figura 40.</b> Sección longitudinal de una fibra óptica: el rayo entra desde el aire con un ángulo θ<sub>a</sub>, se refracta con un ángulo α respecto al eje y llega a la cubierta con un ángulo θ<sub>ic</sub> respecto a la normal.]]
 
-### Apertura numérica
+#### Apertura numérica
 
 La **apertura numérica** indica el **máximo ángulo de aceptación** de la fibra: el ángulo de entrada para el que el rayo llega a la frontera entre núcleo y cubierta justo con el ángulo crítico.
 
