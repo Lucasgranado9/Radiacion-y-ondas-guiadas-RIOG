@@ -98,36 +98,19 @@ function crumbs(parts){return h('div',{class:'eyebrow',html:parts.map((p,i)=>(i?
 // ---------- portada ----------
 function home(){
   setCurrent('inicio');
-  const nT=TEMAS.filter(t=>!t.extra).length;
-  const hero=h('section',{class:'hero','aria-labelledby':'hh'});
-  const cv=h('canvas',{'aria-hidden':'true'});
-  hero.append(cv,h('div',{class:'heroin gut',html:`<div class="txt">
-  <div class="eyebrow">Radiación y Ondas Guiadas · UAB</div>
-  <h1 class="h-xl" id="hh">Entiende las ondas.<br><span class="grad">Aprueba los dos parciales.</span></h1>
-  <p class="lead">Los apuntes completos de la asignatura, laboratorios interactivos para ver cada idea y exámenes resueltos para practicar, ordenados por los dos parciales.</p>
-  <div class="cta"><a class="btn fill" href="#b1">Empezar por Radiación ${ic('chev')}</a><a class="btn tint" href="#practicar">Practicar exámenes</a></div>
-  <ul class="herofacts"><li><b>${nT}</b>temas</li><li><b>${MODS.length}</b>laboratorios</li><li><b>${PROB.items.length}</b>problemas</li><li><b>${EXL.length}</b>exámenes</li></ul></div>`}));
-  const page=h('div',{class:'page gut'});
+  const page=h('div',{class:'page gut home'});
+  page.append(h('header',{class:'hhead',html:`<h1 class="h-l" id="hh">Radiación y Ondas Guiadas</h1><p class="lead">Elige el parcial que estás preparando.</p>`}));
   const last=store.get('riog-last',null);
-  if(last&&T[last.t]){const t=T[last.t],B=BLOQUES[t.b];page.append(h('a',{class:'resume '+B.cls,href:'#t/'+t.id+(last.tab&&last.tab!=='apuntes'?'/'+last.tab:''),html:`<span class="ic">${ic('book')}</span><span><small>Continúa donde lo dejaste · ${esc(B.title)}</small><b>Tema ${esc(t.n)}. ${esc(t.title)}</b></span>${I(IC.chev,' class="arr" width="18" height="18"')}`}));}
-  const bl=h('div',{class:'blocks'});
-  for(const b of [1,2]){const B=BLOQUES[b],pr=blockProg(b),ts=temasOf(b);
-    bl.append(h('a',{class:'bcard '+B.cls,href:'#'+B.id,html:`<div class="top"><div><span class="tag ${B.id}">${B.exam}</span><h3>${esc(B.title)}</h3></div>${ring(pr.p,`Progreso del ${B.exam}: ${pr.n} de ${pr.N} temas`)}</div>
-    <p>${esc(B.short)}</p><div class="chips"><span>${ts.filter(t=>!t.extra).length} temas</span><span>${ts.reduce((a,t)=>a+t.labs.length,0)} laboratorios</span><span>${pr.n} de ${pr.N} estudiados</span></div><span class="go">Ver el temario ${I(IC.chev,' width="16" height="16" style="stroke:currentColor;fill:none;stroke-width:2.2"')}</span>`}));}
-  page.append(h('div',{class:'secth',html:`<div><h2 class="h-l">Los dos parciales</h2><p>Cada bloque es un examen. Entra en uno y sigue los temas en orden: cada tema tiene sus apuntes, su laboratorio y sus ejercicios.</p></div>`}),bl);
-  page.append(h('div',{class:'secth',html:`<div><h2 class="h-l">Cómo estudiar un tema</h2><p>Tres pasos, siempre en el mismo orden.</p></div>`}),
-    h('div',{class:'steps',html:`<div class="step"><div class="ic">${ic('book')}</div><h3>1. Lee los apuntes</h3><p>La teoría completa del PDF de la asignatura, con las fórmulas clave destacadas y las figuras originales.</p></div>
-<div class="step"><div class="ic">${ic('flask')}</div><h3>2. Míralo en el laboratorio</h3><p>Mueve los parámetros y observa qué pasa: el campo, la onda, la reflexión o el modo, en 2D y en 3D.</p></div>
-<div class="step"><div class="ic">${ic('pen')}</div><h3>3. Practica para el examen</h3><p>Problemas y preguntas de exámenes reales de ese tema, con la solución oculta hasta que la pidas.</p></div>`}));
-  page.append(h('div',{class:'secth',html:`<div><h2 class="h-l">Recursos</h2></div>`}),h('div',{class:'tiles',html:`
-<a class="tile" href="#practicar/examenes"><span class="ic">${ic('clock')}</span><b>Exámenes resueltos</b><small>${EXL.length} convocatorias de ${EXL[0].year} a ${EXR[0].year}, con la solución de cada apartado.</small></a>
-<a class="tile" href="#practicar/problemas"><span class="ic">${ic('pen')}</span><b>Problemas resueltos</b><small>${PROB.items.length} problemas de los dos bloques, enlazados a su tema.</small></a>
-<a class="tile" href="#formulario"><span class="ic">${ic('sigma')}</span><b>Formulario</b><small>Las fórmulas clave de toda la asignatura en una página.</small></a>
-<a class="tile" href="#t/smith"><span class="ic">${ic('smith')}</span><b>Carta de Smith</b><small>La herramienta gráfica para líneas y adaptación, interactiva.</small></a>
-<a class="tile" href="#erratas"><span class="ic">${ic('alert')}</span><b>Erratas y precisiones</b><small>Lo que conviene saber de los apuntes y de los enunciados.</small></a>`}));
-  mount(hero,page);
-  const bg=new HeroBG(cv);let t=0;
-  return {frame(dt){if(!REDUCE)t+=dt*0.8;bg.frame(REDUCE?3:t,0);}};
+  if(last&&T[last.t]){const t=T[last.t],B=BLOQUES[t.b];page.append(h('a',{class:'resume '+B.cls,href:'#t/'+t.id+(last.tab&&last.tab!=='apuntes'?'/'+last.tab:''),html:`<span class="ic">${ic('book')}</span><span><small>Continuar donde lo dejaste</small><b>${t.extra?'':'Tema '+esc(t.n)+'. '}${esc(t.title)}</b></span>${I(IC.chev,' class="arr" width="18" height="18"')}`}));}
+  const bl=h('nav',{class:'hblocks','aria-label':'Parciales'});
+  for(const b of [1,2]){const B=BLOQUES[b],pr=blockProg(b);
+    bl.append(h('a',{class:'hb '+B.cls,href:'#'+B.id,html:`<span class="tag ${B.id}">${B.exam}</span><b>${esc(B.title)}</b><small>${pr.N} temas · ${pr.n} estudiados</small><span class="bar" aria-hidden="true"><i style="width:${Math.round(pr.p*100)}%"></i></span>${I(IC.chev,' class="arr"')}`}));}
+  page.append(bl);
+  const more=h('nav',{class:'hmore','aria-label':'Otros accesos'});
+  more.innerHTML=`<a href="#practicar">${ic('pen')}<span>Practicar exámenes</span></a><a href="#formulario">${ic('sigma')}<span>Formulario</span></a>`;
+  const sb=h('button',{type:'button',html:ic('search')+'<span>Buscar</span>'});sb.onclick=openS;more.append(sb);
+  page.append(more);
+  mount(page);return null;
 }
 
 // ---------- página de bloque ----------

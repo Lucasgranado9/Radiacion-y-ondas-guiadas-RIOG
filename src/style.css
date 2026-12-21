@@ -186,7 +186,7 @@ kbd{font:500 .6875rem/1.6 var(--mono);border:1px solid var(--line);border-bottom
 .resume .ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 .resume small{display:block;color:var(--muted);font-size:.8125rem}
 .resume b{font-weight:600}
-.resume .arr{margin-left:auto;color:var(--faint)}
+.resume .arr{margin-left:auto;color:var(--faint);fill:none;stroke:currentColor;stroke-width:2}
 
 /* pasos */
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:st}
@@ -555,3 +555,22 @@ body.noscroll{overflow:hidden}
   body{background:#fff;color:#000;font-size:11pt}.page{padding:0}.exsol[hidden]{display:block!important}
   .prose{max-width:none}.eq,.fig .pic,.def,.key-box,.tip{box-shadow:none;break-inside:avoid}
 }
+
+/* ---------- portada minimalista ---------- */
+.home{max-width:760px;padding-top:clamp(40px,10vh,96px)}
+.hhead .lead{margin-top:8px}
+.home .resume{margin-top:32px}
+.hblocks{display:grid;gap:14px;margin-top:32px}
+.hb{position:relative;display:grid;gap:6px;padding:24px 56px 22px 24px;border-radius:var(--r-l);background:var(--panel);border:1px solid var(--hair);box-shadow:var(--sh1);color:var(--ink);text-decoration:none!important;transition:box-shadow .2s,transform .2s var(--ease)}
+.hb:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.hb:active{transform:scale(.99)}
+.hb .tag{justify-self:start}
+.hb b{font:700 1.75rem/1.15 var(--disp);letter-spacing:-.02em;margin-top:4px}
+.hb small{color:var(--muted);font-size:.9375rem}
+.hb .bar{display:block;height:6px;border-radius:999px;background:var(--fill);overflow:hidden;margin-top:8px}
+.hb .bar i{display:block;height:100%;background:var(--bc);border-radius:inherit}
+.hb .arr{position:absolute;right:22px;top:50%;width:22px;height:22px;transform:translateY(-50%);stroke:var(--faint);fill:none;stroke-width:2}
+.hmore{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.hmore a,.hmore button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--fill2);color:var(--ink);font:500 .9375rem var(--sans);text-decoration:none!important;cursor:pointer}
+.hmore a:hover,.hmore button:hover{background:var(--fill)}
+.hmore svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
