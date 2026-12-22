@@ -1,6 +1,6 @@
 ## 9. Solución general de onda plana
 
-En el tema 6 resolvimos la ecuación de onda unidimensional y en el 7 vimos el efecto de las pérdidas. Ahora estudiamos la solución para una onda que se propaga **en cualquier dirección del espacio**. En los temas siguientes veremos que la onda almacena y transporta energía (el **vector de Poynting**, tema 10) y estudiaremos su **polarización** (tema 11): ¿por qué son mejores unas gafas de sol polarizadas? ¿por qué se usa un polarizador para fotografiar ciertas escenas?
+En el apartado 6 resolvimos la ecuación de onda unidimensional y en el 7 vimos el efecto de las pérdidas. Ahora estudiamos la solución para una onda que se propaga **en cualquier dirección del espacio**. En los apartados siguientes veremos que la onda almacena y transporta energía (el **vector de Poynting**, apartado 10) y estudiaremos su **polarización** (apartado 11): ¿por qué son mejores unas gafas de sol polarizadas? ¿por qué se usa un polarizador para fotografiar ciertas escenas?
 
 ### 9.1 Solución general de onda plana
 

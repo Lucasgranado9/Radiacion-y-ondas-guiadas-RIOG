@@ -41,3 +41,14 @@ Los archivos de `src/apuntes/` son Markdown con estas extensiones:
 | `:::key` / `:::tip` / `:::warn` / `:::ex` / `:::def` … `:::` | cajas de idea clave, examen, errata, ejercicio y definición |
 
 Para añadir un tema, crea `src/apuntes/<id>.md` y añádelo a `TEMAS` y a su grupo en `BLOQUES` (`src/temas.js`).
+
+
+## Versión 3: estudiar y comprobar
+
+- **Laboratorios** (`src/escena3d.js`): motor 3D propio en WebGL2, sin dependencias, con luz, metales, medios translúcidos y sombras. Sin WebGL2 dibuja lo mismo en 2D.
+- **Herramientas de estudio** (`src/estudio.js`): tests, repaso espaciado, simulacros, tarjetas, formulario, progreso y ajustes.
+- **Preguntas propias** (`src/preguntas/*.txt`): `#` apartado, `>` objetivo, `?` pregunta, `*` correcta, `-` incorrecta, `=` explicación. `build.py` comprueba que cada una tenga cuatro opciones distintas y explicación.
+- **Datos** (`src/datos.js`): apartado de cada pregunta oficial, retos de los laboratorios, símbolos y constantes.
+- **Sin conexión**: `build.py` genera `sw.js` a partir de `src/sw.js`; hay que subir también `manifest.webmanifest`.
+
+Después de cambiar cualquier archivo de `src/`, ejecuta `python3 build.py`.

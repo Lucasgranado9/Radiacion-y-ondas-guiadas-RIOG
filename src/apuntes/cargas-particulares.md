@@ -1,6 +1,6 @@
 ## 1.7 Líneas de transmisión con cargas particulares
 
-Estudiamos algunas cargas concretas con un interés especial, porque ilustran la teoría o porque modelan muchísimas situaciones prácticas. Antes, una idea que conecta con el tema anterior:
+Estudiamos algunas cargas concretas con un interés especial, porque ilustran la teoría o porque modelan muchísimas situaciones prácticas. Antes, una idea que conecta con el apartado anterior:
 
 :::key
 Con el coeficiente de reflexión se analiza cuánto aprovecha un dispositivo la potencia que recibe. Una **antena**, vista como carga, radia la potencia que «disipa»: es más eficiente cuanto menos refleja (cuanto menor es $|\Gamma|$) y menos eficiente cuanto más se acerca $|\Gamma|$ a 1.

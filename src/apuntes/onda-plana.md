@@ -42,7 +42,7 @@ En general tomaremos como solución de onda plana
 
 $$! \vec E(z)=\hat x\,E_x(z),\qquad E_x(z)=E^+e^{-jkz}+E^-e^{jkz} $$ (65)
 
-que añade una **onda regresiva** (superíndice $-$, exponente positivo) que viaja en sentido contrario. Es una conveniencia matemática que usaremos para describir las ondas reflejadas en el cambio de medio (tema 12).
+que añade una **onda regresiva** (superíndice $-$, exponente positivo) que viaja en sentido contrario. Es una conveniencia matemática que usaremos para describir las ondas reflejadas en el cambio de medio (apartado 12).
 
 El campo eléctrico **instantáneo** es la parte real del fasor por $e^{j\omega t}$:
 

@@ -1,6 +1,6 @@
 ## 1.4 Línea de transmisión sin pérdidas
 
-En el tema anterior obtuvimos las ecuaciones del telegrafista y su solución general, que contiene las pérdidas: por eso $Z_0$ y $\gamma$ son en general complejos. Ahora particularizamos al caso **sin pérdidas**. Es una idealización, pero muy útil cuando solo interesa el efecto de la propagación, y las líneas se fabrican con materiales de bajas pérdidas.
+En el apartado anterior obtuvimos las ecuaciones del telegrafista y su solución general, que contiene las pérdidas: por eso $Z_0$ y $\gamma$ son en general complejos. Ahora particularizamos al caso **sin pérdidas**. Es una idealización, pero muy útil cuando solo interesa el efecto de la propagación, y las líneas se fabrican con materiales de bajas pérdidas.
 
 Sin pérdidas, $R=G=0$ (recuerda: $R$ modela las pérdidas en los conductores y $G$ las del dieléctrico). La constante de propagación queda
 
