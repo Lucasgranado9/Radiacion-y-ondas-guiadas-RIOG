@@ -1,6 +1,6 @@
 ## 14. Incidencia oblicua sobre la superficie entre dos dieléctricos
 
-La incidencia normal es un caso excepcional: lo habitual es que la onda llegue con un ángulo, con **incidencia oblicua**. En este tema planteamos la geometría (14.1) y resolvemos el caso de **polarización perpendicular** al plano de incidencia (14.2). En el tema 15 veremos la **polarización paralela**, los casos especiales (reflexión total y ángulo de Brewster) y, en el 16, la fibra óptica.
+La incidencia normal es un caso excepcional: lo habitual es que la onda llegue con un ángulo, con **incidencia oblicua**. En este apartado planteamos la geometría (14.1) y resolvemos el caso de **polarización perpendicular** al plano de incidencia (14.2). En el apartado 15 veremos la **polarización paralela**, los casos especiales (reflexión total y ángulo de Brewster) y, en el 16, la fibra óptica.
 
 ### 14.1 Introducción
 

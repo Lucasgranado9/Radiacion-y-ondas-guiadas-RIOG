@@ -1,0 +1,434 @@
+# linea
+> Decir qué es una línea de transmisión y cuándo importa su longitud
+> Dibujar la celda elemental y explicar R, L, G y C
+> Justificar el uso de parámetros por unidad de longitud
+? ¿Cuándo hay que tratar un cable como línea de transmisión?
+* Cuando su longitud es comparable a la longitud de onda
+- Cuando su longitud es mucho menor que la longitud de onda
+- Siempre que mida más de un metro
+- Solo cuando transporta mucha potencia
+= Si es mucho más corto que $\lambda$, la tensión es casi igual en todo el cable y basta la teoría de circuitos. Lo que cuenta es la longitud en longitudes de onda.
+? En la celda elemental, ¿qué modela la conductancia $G$?
+* Las pérdidas en el dieléctrico entre los conductores
+- Las pérdidas óhmicas en los conductores
+- La energía almacenada en el campo eléctrico
+- La energía almacenada en el campo magnético
+= $R$ son las pérdidas en los conductores, $L$ la energía magnética y $C$ la eléctrica.
+? ¿Cómo se colocan los elementos en la celda elemental?
+* $R$ y $L$ en serie; $G$ y $C$ en paralelo
+- $R$ y $G$ en serie; $L$ y $C$ en paralelo
+- $L$ y $C$ en serie; $R$ y $G$ en paralelo
+- $G$ y $C$ en serie; $R$ y $L$ en paralelo
+= La corriente recorre los conductores ($R$, $L$) y entre ellos hay fugas y capacidad ($G$, $C$).
+? ¿Qué tipo de onda se propaga en un cable coaxial ideal?
+* TEM
+- Solo TE
+- Solo TM
+- Ninguna sin un tercer conductor
+= Con dos conductores separados puede existir la onda TEM, y por eso se puede hablar de tensión y corriente en cada punto.
+
+# modelo-circuital
+> Obtener las ecuaciones del telegrafista con Kirchhoff
+> Escribir $\gamma$ y $Z_0$ a partir de R, L, G y C
+> Interpretar la solución como onda progresiva y regresiva
+? La constante de propagación de una línea es $\gamma=$…
+* $\sqrt{(R+j\omega L)(G+j\omega C)}$
+- $\sqrt{(R+j\omega L)/(G+j\omega C)}$
+- $(R+j\omega L)(G+j\omega C)$
+- $\sqrt{(R+j\omega C)(G+j\omega L)}$
+= El producto da $\gamma$ y el cociente da $Z_0$. Es fácil confundirlas: $\gamma$ se mide en 1/m y $Z_0$ en Ω.
+? ¿Qué es la impedancia característica?
+* La relación entre tensión y corriente de una sola onda progresiva
+- La relación entre la tensión y la corriente totales en cualquier punto
+- La resistencia del cable medida con un óhmetro
+- La impedancia de la carga conectada al final de la línea
+= Solo depende de la línea. La relación entre tensión y corriente totales es la impedancia en ese punto, que cambia con la posición si hay onda reflejada.
+? En una línea con pérdidas, $Z_0$ es en general…
+* compleja
+- real y positiva
+- imaginaria pura
+- nula
+= Solo es real si no hay pérdidas o si $R/L=G/C$. Con pérdidas bajas se toma como real.
+? En $V(z)=V_0^+e^{-\gamma z}+V_0^-e^{\gamma z}$, el segundo término es…
+* la onda que viaja hacia el generador
+- la onda que viaja hacia la carga
+- la parte de la onda que se pierde en calor
+- la tensión que hay en el generador
+= Viaja hacia $-z$. Aparece cuando la carga refleja parte de la onda incidente.
+
+# sin-perdidas
+> Calcular $Z_0$, $\beta$ y $v_p$ con L y C
+> Reconocer cuándo es válida la aproximación de bajas pérdidas
+> Estimar la atenuación con R y G
+? Una línea tiene $L=250$ nH/m y $C=100$ pF/m. Su impedancia característica es…
+* 50 Ω
+- 25 Ω
+- 2500 Ω
+- 75 Ω
+= $Z_0=\sqrt{L/C}=\sqrt{250\cdot10^{-9}/100\cdot10^{-12}}=\sqrt{2500}=50\ \Omega$.
+? ¿A qué velocidad se propaga la onda en esa línea?
+* $2\cdot10^8$ m/s
+- $3\cdot10^8$ m/s
+- $5\cdot10^8$ m/s
+- $4\cdot10^7$ m/s
+= $v_p=1/\sqrt{LC}=1/\sqrt{2.5\cdot10^{-17}}=2\cdot10^8$ m/s: dos tercios de $c$, típico de un coaxial con dieléctrico.
+? Una línea es de bajas pérdidas cuando…
+* $R\ll\omega L$ y $G\ll\omega C$
+- $R\gg\omega L$ y $G\gg\omega C$
+- $R=\omega L$ y $G=\omega C$
+- $R\ll\omega C$ y $G\ll\omega L$
+= Cada pérdida se compara con la reactancia que tiene al lado: $R$ con $\omega L$ (serie) y $G$ con $\omega C$ (paralelo).
+? En una línea de bajas pérdidas, $\alpha$ vale aproximadamente…
+* $\frac12\left(\frac{R}{Z_0}+GZ_0\right)$
+- $\frac12\left(RZ_0+\frac{G}{Z_0}\right)$
+- $\omega\sqrt{LC}$
+- $\sqrt{RG}$
+= Comprueba unidades: $R/Z_0$ y $GZ_0$ dan 1/m. $\omega\sqrt{LC}$ es $\beta$.
+
+# cargada
+> Calcular $\Gamma$ en la carga y a cualquier distancia
+> Obtener la ROE y situar máximos y mínimos
+> Calcular la impedancia de entrada
+? Una línea de 50 Ω termina en 100 Ω. ¿Cuánto vale $\Gamma$ en la carga?
+* $1/3$
+- $-1/3$
+- $1/2$
+- $2$
+= $\Gamma=\frac{100-50}{100+50}=\frac13$. Es positivo porque la carga es mayor que $Z_0$.
+? ¿Y cuánto vale la ROE en esa línea?
+* 2
+- 0.5
+- 3
+- 1.33
+= $S=\frac{1+1/3}{1-1/3}=2$. Con carga resistiva mayor que $Z_0$ coincide con $Z_L/Z_0$.
+? Al alejarse de la carga en una línea sin pérdidas, el coeficiente de reflexión…
+* mantiene el módulo y cambia la fase
+- mantiene la fase y cambia el módulo
+- mantiene el módulo y la fase
+- disminuye hasta anularse
+= $\Gamma(d)=\Gamma e^{-j2\beta d}$: solo gira. Da una vuelta completa cada $\lambda/2$.
+? ¿Qué distancia separa un máximo de tensión del mínimo más cercano?
+* $\lambda/4$
+- $\lambda/2$
+- $\lambda$
+- $\lambda/8$
+= Los máximos se repiten cada $\lambda/2$ y entre dos de ellos hay un mínimo. En el máximo de tensión la corriente es mínima.
+
+# potencia-linea
+> Calcular la potencia incidente, reflejada y entregada
+> Expresar la adaptación en pérdidas de retorno
+> Explicar por qué la potencia no depende de z sin pérdidas
+? Si $|\Gamma|=0.5$, ¿qué fracción de la potencia llega a la carga?
+* El 75 %
+- El 50 %
+- El 25 %
+- El 87.5 %
+= $1-|\Gamma|^2=1-0.25=0.75$. La potencia reflejada va con el cuadrado del módulo.
+? ¿Cuánto valen las pérdidas de retorno si $|\Gamma|=0.5$?
+* 6 dB
+- 3 dB
+- 1.25 dB
+- 0.5 dB
+= $RL=-20\log|\Gamma|=-20\log0.5=6.02$ dB. Cuanto mayor es $RL$, mejor adaptada está la carga.
+? ¿Qué pérdidas de retorno tiene una carga perfectamente adaptada?
+* Infinitas
+- 0 dB
+- 1 dB
+- 3 dB
+= Con $\Gamma=0$ no vuelve nada: $-20\log0\to\infty$. 0 dB es el peor caso, reflexión total.
+? En una línea sin pérdidas, la potencia media neta…
+* es la misma en todos los puntos
+- es mayor en los máximos de tensión
+- disminuye al acercarse a la carga
+- es nula en los mínimos de tensión
+= No hay dónde perderla: lo que entra por un punto sale por el siguiente. Cambian $V$ e $I$, pero no $\frac12\mathrm{Re}[VI^*]$.
+
+# cargas-particulares
+> Obtener la impedancia de entrada con carga en corto y en abierto
+> Usar las propiedades de $\lambda/2$ y $\lambda/4$
+> Diseñar un transformador de cuarto de onda
+? Un tramo en cortocircuito de longitud $\lambda/4$ se ve a la entrada como…
+* un circuito abierto
+- un cortocircuito
+- una carga adaptada
+- una resistencia de valor $Z_0/2$
+= $Z_{in}=jZ_0\tan(\pi/2)\to\infty$. El tramo de $\lambda/4$ invierte la impedancia; el de $\lambda/2$ la repite.
+? ¿Qué impedancia debe tener un tramo de $\lambda/4$ para adaptar 200 Ω a una línea de 50 Ω?
+* 100 Ω
+- 125 Ω
+- 150 Ω
+- 250 Ω
+= $Z_1=\sqrt{Z_0R_L}=\sqrt{50\cdot200}=100\ \Omega$: la media geométrica, no la aritmética (125 Ω).
+? Un tramo en corto de longitud $\lambda/8$ se comporta como…
+* una bobina de reactancia $Z_0$
+- un condensador de reactancia $Z_0$
+- un circuito abierto
+- una resistencia de valor $Z_0$
+= $Z_{in}=jZ_0\tan(\pi/4)=jZ_0$. Positiva: inductiva. En abierto sería $-jZ_0$, capacitiva.
+? Una línea de longitud $\lambda/2$ termina en $Z_L$. La impedancia de entrada es…
+* $Z_L$, sea cual sea $Z_0$
+- $Z_0$, sea cual sea $Z_L$
+- $Z_0^2/Z_L$
+- la media de $Z_0$ y $Z_L$
+= $\tan\pi=0$, así que $Z_{in}=Z_L$. $Z_0^2/Z_L$ es el caso de $\lambda/4$.
+
+# desadaptacion
+> Calcular la potencia entregada con generador y carga cualesquiera
+> Distinguir adaptar la carga de obtener la máxima potencia
+> Aplicar la adaptación conjugada
+? ¿Cuándo entrega un generador la máxima potencia?
+* Cuando $Z_{in}=Z_g^*$
+- Cuando $Z_{in}=Z_g$
+- Cuando $Z_{in}=0$
+- Cuando $Z_{in}\to\infty$
+= Es la adaptación conjugada: las reactancias se cancelan y las resistencias se igualan. Si $Z_g$ es real, coincide con $Z_{in}=Z_g$.
+? Un generador de 10 V de amplitud y $R_g=50\ \Omega$ entrega como máximo…
+* 0.25 W
+- 0.5 W
+- 1 W
+- 2 W
+= $P_{max}=\frac{|V_g|^2}{8R_g}=\frac{100}{400}=0.25$ W. El 8 aparece porque $V_g$ es amplitud, no valor eficaz.
+? Si la carga está adaptada a la línea ($Z_L=Z_0$) pero $Z_g\neq Z_0$…
+* no hay reflexión en la carga, pero la potencia puede no ser la máxima
+- hay reflexión en la carga y la potencia es la máxima
+- no hay reflexión en la carga y la potencia siempre es la máxima
+- no llega ninguna potencia a la carga
+= Son dos ideas distintas: que no haya onda estacionaria y que el generador entregue todo lo que puede. Solo coinciden si además $Z_g=Z_0^*$.
+? En esa situación, la impedancia que ve el generador es…
+* $Z_0$, independientemente de la longitud de la línea
+- $Z_g$, independientemente de la longitud de la línea
+- $Z_0$, solo si la línea mide $\lambda/2$
+- $Z_L^2/Z_0$, si la línea mide $\lambda/4$ o menos
+= Con $Z_L=Z_0$ no hay reflexión y la impedancia es $Z_0$ en todos los puntos de la línea.
+
+# planares
+> Comparar la geometría y los campos de stripline y microstrip
+> Explicar qué es la permitividad efectiva
+> Predecir cómo cambia $Z_0$ con W, d y $\varepsilon_r$
+? ¿Por qué el modo de la microstrip es quasi‑TEM?
+* Porque el campo está en parte en el sustrato y en parte en el aire
+- Porque solo tiene un conductor
+- Porque la pista tiene resistencia
+- Porque el sustrato tiene pérdidas
+= Con dos dieléctricos distintos no se puede cumplir una sola velocidad de fase TEM. La stripline, rodeada por un único dieléctrico, sí es TEM.
+? Si se ensancha la pista de una microstrip, su impedancia característica…
+* disminuye
+- aumenta
+- no cambia
+- se hace compleja
+= Más ancho es más capacidad y menos inductancia: $Z_0=\sqrt{L/C}$ baja.
+? La permitividad efectiva de una microstrip con $\varepsilon_r=4$ está…
+* entre 2.5 y 4
+- entre 0 y 1
+- entre 4 y 8
+- siempre en 4 exactamente
+= Va de $(\varepsilon_r+1)/2=2.5$ con pistas muy estrechas a $\varepsilon_r=4$ con pistas muy anchas, que concentran el campo en el sustrato.
+? ¿Qué ventaja tiene la stripline frente a la microstrip?
+* Está apantallada por dos planos de masa y casi no radia
+- Es más fácil soldar componentes sobre la pista
+- Solo necesita un plano de masa
+- Su impedancia no depende de la anchura de la pista
+= A cambio, la pista queda enterrada y es menos accesible. Por eso la microstrip es la más usada en circuitos con componentes.
+
+# campos-linea
+> Obtener L, C, R y G a partir de la energía y las pérdidas
+> Calcular $Z_0$ de un cable coaxial
+> Aplicar el método de la perturbación para hallar $\alpha$
+? La capacidad por unidad de longitud se obtiene a partir de…
+* la energía eléctrica almacenada
+- la energía magnética almacenada
+- la potencia perdida en los conductores
+- la potencia perdida en el dieléctrico
+= $L$ sale de la energía magnética, $R$ de las pérdidas en los conductores y $G$ de las del dieléctrico.
+? Un coaxial con aire tiene $\ln(b/a)=1$. ¿Cuál es su impedancia característica?
+* 60 Ω
+- 120 Ω
+- 377 Ω
+- 30 Ω
+= $Z_0=\frac{60}{\sqrt{\varepsilon_r}}\ln\frac ba=60\ \Omega$. Si se rellena con $\varepsilon_r=4$, baja a 30 Ω.
+? Si se rellena un coaxial con un dieléctrico de $\varepsilon_r$ mayor, $Z_0$…
+* disminuye
+- aumenta
+- no cambia
+- se anula
+= La capacidad crece y $L$ no cambia, así que $\sqrt{L/C}$ baja.
+? En el método de la perturbación, $\alpha$ se calcula como…
+* $P_l/(2P_0)$, con los campos de la línea sin pérdidas
+- $P_l/(2P_0)$, con los campos de la línea en cortocircuito
+- $2P_0/P_l$, con los campos de la línea sin pérdidas
+- $P_l\,P_0$, con los campos de la línea adaptada
+= Se supone que unas pérdidas pequeñas casi no alteran los campos. El 2 aparece porque la potencia decae como $e^{-2\alpha z}$.
+
+# guias
+> Explicar por qué una guía hueca no admite el modo TEM
+> Distinguir los modos TE y TM por su componente longitudinal
+> Relacionar $k$, $k_c$ y $\beta$
+? ¿Por qué no hay modo TEM en una guía hueca?
+* Porque un solo conductor no permite un campo electrostático transversal en su interior
+- Porque las paredes metálicas absorben el campo magnético
+- Porque la guía tiene una sección demasiado pequeña
+- Porque el aire del interior no puede almacenar energía
+= El campo TEM transversal es el de un problema electrostático. Dentro de un único conductor, a un mismo potencial, ese campo es cero.
+? En un modo TE se cumple que…
+* $E_z=0$ y $H_z\neq0$
+- $E_z\neq0$ y $H_z=0$
+- $E_z=0$ y $H_z=0$
+- $E_z\neq0$ y $H_z\neq0$
+= TE: el eléctrico es solo transversal. TM: el magnético es solo transversal. Con las dos nulas sería TEM.
+? La relación entre los números de onda en una guía es…
+* $\beta^2=k^2-k_c^2$
+- $\beta^2=k^2+k_c^2$
+- $\beta=k-k_c$
+- $k^2=\beta\,k_c$
+= Si $k<k_c$, $\beta$ es imaginaria: el modo está en corte y no se propaga.
+? Por debajo de la frecuencia de corte, el campo en la guía…
+* se atenúa exponencialmente sin propagarse
+- se propaga más despacio que en el vacío
+- se propaga como un modo TEM
+- se refleja sin entrar en la guía
+= El modo es evanescente. No pierde energía en calor: la devuelve al generador, igual que una reactancia.
+
+# guia-rectangular
+> Calcular la frecuencia de corte de cualquier modo
+> Ordenar los modos e identificar el dominante
+> Saber qué índices están permitidos en TE y en TM
+? El modo dominante de una guía rectangular con $a>b$ es…
+* TE₁₀
+- TM₁₁
+- TE₀₁
+- TE₁₁
+= Es el de menor frecuencia de corte: $f_c=c/(2a)$. Se trabaja en la banda en la que solo él se propaga.
+? Una guía con aire tiene $a=3$ cm. ¿Cuál es la frecuencia de corte del TE₁₀?
+* 5 GHz
+- 10 GHz
+- 2.5 GHz
+- 15 GHz
+= $f_c=\frac{c}{2a}=\frac{3\cdot10^8}{0.06}=5$ GHz. En el corte, $\lambda=2a$.
+? ¿Cuál es el modo TM de menor orden?
+* TM₁₁
+- TM₁₀
+- TM₀₁
+- TM₀₀
+= $E_z\propto\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$: si $m$ o $n$ es cero, el campo se anula por completo.
+? En una guía con $b=a/2$, la banda en la que solo se propaga el TE₁₀ va de…
+* $f_c$ a $2f_c$
+- $f_c$ a $1.5f_c$
+- $0$ a $f_c$
+- $2f_c$ a $4f_c$
+= El TE₂₀ y el TE₀₁ aparecen a la vez en $2f_c$. Por eso las guías comerciales tienen aproximadamente $b=a/2$.
+
+# modos-corte
+> Calcular $\beta$, $\lambda_g$, $v_p$ y $v_g$
+> Interpretar las velocidades de fase y de grupo
+> Elegir una guía comercial para una banda
+? Un modo con $f_c=6$ GHz se usa a 10 GHz en una guía con aire. ¿Cuál es $\lambda_g$?
+* 3.75 cm
+- 3 cm
+- 2.4 cm
+- 5 cm
+= $\sqrt{1-(6/10)^2}=0.8$ y $\lambda=3$ cm, luego $\lambda_g=3/0.8=3.75$ cm. En la guía la longitud de onda siempre es mayor que en el espacio libre.
+? En ese caso, la velocidad de grupo es…
+* $0.8c$
+- $1.25c$
+- $c$
+- $0.6c$
+= $v_g=c\sqrt{1-(f_c/f)^2}=0.8c$. La de fase es $1.25c$, y se cumple $v_pv_g=c^2$.
+? La velocidad de fase en la guía es mayor que $c$. ¿Incumple la relatividad?
+* No, porque la energía viaja a la velocidad de grupo, menor que $c$
+- No, porque la guía está hecha de metal y no de vacío
+- Sí, pero solo a frecuencias cercanas al corte
+- Sí, y por eso el modelo no es válido en la práctica
+= $v_p$ es la velocidad de un punto de fase constante, que no transporta información ni energía.
+? Cuando la frecuencia se acerca a la de corte desde arriba…
+* $v_p$ crece sin límite y $v_g$ tiende a cero
+- $v_p$ tiende a cero y $v_g$ crece sin límite
+- $v_p$ y $v_g$ tienden a $c$
+- $v_p$ y $v_g$ tienden a cero
+= $\sqrt{1-(f_c/f)^2}\to0$. Muy por encima del corte las dos tienden a $c$.
+
+# atenuacion-guia
+> Separar las pérdidas del dieléctrico y de los conductores
+> Calcular $\alpha_d$ y reconocer de qué depende $\alpha_c$
+> Explicar cómo varía la atenuación con la frecuencia
+? La atenuación total de la guía con pérdidas pequeñas es…
+* la suma $\alpha_d+\alpha_c$
+- el producto $\alpha_d\alpha_c$
+- la mayor de las dos
+- la media de las dos
+= Son dos mecanismos independientes. En una guía con aire, $\alpha_d$ es prácticamente nula y dominan los conductores.
+? La atenuación debida al dieléctrico es…
+* $\alpha_d=\frac{k^2\tan\delta}{2\beta}$
+- $\alpha_d=\frac{\beta\tan\delta}{2k^2}$
+- $\alpha_d=\frac{k_c\tan\delta}{2}$
+- $\alpha_d=\frac{R_s}{2\eta}$
+= Vale para cualquier modo TE o TM. Si $\beta\to k$ (muy lejos del corte), se recupera la expresión TEM $\frac k2\tan\delta$.
+? ¿Qué le ocurre a la atenuación cerca de la frecuencia de corte?
+* Aumenta mucho
+- Se anula
+- Permanece constante
+- Disminuye linealmente
+= Aparece $\beta$ en el denominador y $\beta\to0$: la energía avanza muy despacio y se disipa más por metro. Por eso no se trabaja cerca del corte.
+? ¿Qué parámetro representa las pérdidas de las paredes metálicas?
+* La resistencia superficial $R_s$
+- La tangente de pérdidas $\tan\delta$
+- La impedancia del modo $Z_{TE}$
+- El número de onda de corte $k_c$
+= $R_s=\sqrt{\omega\mu/(2\sigma)}$ crece con la raíz de la frecuencia por el efecto pelicular. $\tan\delta$ describe el dieléctrico.
+
+# guia-circular
+> Usar los ceros de Bessel para hallar la frecuencia de corte
+> Identificar el modo dominante TE₁₁
+> Comparar la guía circular con la rectangular
+? El modo dominante de la guía circular es…
+* TE₁₁
+- TM₀₁
+- TE₀₁
+- TE₁₀
+= Tiene el cero más pequeño: $p'_{11}=1.841$. Le sigue TM₀₁, con $p_{01}=2.405$.
+? Para los modos TE se usan los ceros de…
+* la derivada de la función de Bessel, $J_n'$
+- la función de Bessel, $J_n$
+- la función seno
+- la función coseno
+= La condición $E_\phi=0$ en la pared recae sobre la derivada de $H_z$. En los modos TM es $E_z=0$, que usa los ceros de $J_n$.
+? Una guía circular con aire tiene radio 1 cm. ¿Cuál es la frecuencia de corte del TE₁₁?
+* 8.79 GHz
+- 11.5 GHz
+- 15 GHz
+- 4.4 GHz
+= $f_c=\frac{1.841\,c}{2\pi a}=8.79$ GHz. Con $p_{01}=2.405$ saldrían los 11.5 GHz del TM₀₁.
+? Si se duplica el radio de la guía, la frecuencia de corte…
+* se reduce a la mitad
+- se duplica
+- se reduce a la cuarta parte
+- no cambia
+= $f_c\propto1/a$. Una guía mayor deja pasar frecuencias más bajas, igual que en la rectangular.
+
+# smith
+> Situar una impedancia normalizada y leer $\Gamma$
+> Moverse por la línea girando sobre la carta
+> Pasar de impedancia a admitancia y adaptar con un stub
+? El centro de la carta de Smith representa…
+* una carga adaptada
+- un cortocircuito
+- un circuito abierto
+- una carga puramente reactiva
+= En el centro $z=1$ y $\Gamma=0$. El corto está en el extremo izquierdo y el abierto en el derecho.
+? Al moverse por la línea hacia el generador se gira…
+* en sentido horario, una vuelta cada $\lambda/2$
+- en sentido antihorario, una vuelta cada $\lambda/2$
+- en sentido horario, una vuelta cada $\lambda$
+- en sentido antihorario, una vuelta cada $\lambda$
+= La fase de $\Gamma$ cambia en $-2\beta d$: signo negativo, sentido horario, y el 2 hace que la vuelta se complete en $\lambda/2$.
+? En una carta normalizada a 50 Ω, el punto $z=1+j$ corresponde a…
+* $50+j50\ \Omega$
+- $1+j\ \Omega$
+- $50+j\ \Omega$
+- $0.02+j0.02\ \Omega$
+= Para deshacer la normalización se multiplican las dos partes por $Z_0$.
+? ¿Cómo se obtiene la admitancia a partir de la impedancia en la carta?
+* Con el punto diametralmente opuesto respecto al centro
+- Con el punto simétrico respecto al eje horizontal
+- Girando 90° en sentido horario
+- Moviéndose por la circunferencia de resistencia constante
+= Girar 180° equivale a recorrer $\lambda/4$, que invierte la impedancia normalizada: $y=1/z$. El simétrico respecto al eje es el conjugado.

@@ -24,7 +24,7 @@ En ingeniería la polarización tiene un gran interés práctico. Al captar ener
 
 ### 11.1 Análisis de la polarización de una onda plana
 
-En el tema 9 pusimos $\vec E$, $\vec H$ y $\vec k$ sobre los ejes cartesianos, sin pérdida de generalidad: las propiedades físicas no dependen del sistema de coordenadas. Pero si la onda está polarizada en otra dirección, escribirla en cartesianas es muy engorroso. Es mucho más sencillo trabajar en una **base ortogonal** formada por $\hat k$ y dos vectores unitarios perpendiculares a él, $\hat e_1$ y $\hat e_2$, que siempre cumplen
+En el apartado 9 pusimos $\vec E$, $\vec H$ y $\vec k$ sobre los ejes cartesianos, sin pérdida de generalidad: las propiedades físicas no dependen del sistema de coordenadas. Pero si la onda está polarizada en otra dirección, escribirla en cartesianas es muy engorroso. Es mucho más sencillo trabajar en una **base ortogonal** formada por $\hat k$ y dos vectores unitarios perpendiculares a él, $\hat e_1$ y $\hat e_2$, que siempre cumplen
 
 $$! \hat k=\hat e_1\times\hat e_2 $$ (162)
 

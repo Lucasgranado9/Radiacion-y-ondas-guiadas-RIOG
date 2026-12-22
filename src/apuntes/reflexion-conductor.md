@@ -32,7 +32,7 @@ $$! \vec E_i(z)=\hat yE_{0i}e^{-jk_0z},\qquad \vec H_i(z)=-\hat x\frac{E_{0i}}{\
 
 $$! \vec E_r(z)=\hat yE_{0r}e^{jk_0z},\qquad \vec H_r(z)=\hat x\frac{E_{0r}}{\eta_0}e^{jk_0z} $$ (177)
 
-La reflejada tiene una amplitud $E_{0r}$ desconocida y el signo del exponente cambiado (viaja hacia $-z$). Las dos amplitudes se relacionan con las **condiciones de contorno** (tema 4): en $z=0$, la componente tangencial del campo eléctrico total debe anularse sobre el conductor. Como $\vec E$ va según $\hat y$, es tangencial:
+La reflejada tiene una amplitud $E_{0r}$ desconocida y el signo del exponente cambiado (viaja hacia $-z$). Las dos amplitudes se relacionan con las **condiciones de contorno** (apartado 4): en $z=0$, la componente tangencial del campo eléctrico total debe anularse sobre el conductor. Como $\vec E$ va según $\hat y$, es tangencial:
 
 $$! E_{0i}+E_{0r}=0 $$ (178)
 

@@ -1,6 +1,6 @@
 ## 7. Ondas planas en medios materiales
 
-Hasta ahora hemos resuelto la ecuación de ondas en un medio **sin pérdidas**, con $\varepsilon$ y $\mu$ reales (en particular, el vacío). En este tema tratamos el caso más habitual: la onda que se propaga por un **medio con pérdidas**. Veremos cómo se modifica la solución de onda plana y qué efecto tienen las pérdidas. En el tema 8 veremos qué pasa dentro de un conductor.
+Hasta ahora hemos resuelto la ecuación de ondas en un medio **sin pérdidas**, con $\varepsilon$ y $\mu$ reales (en particular, el vacío). En este apartado tratamos el caso más habitual: la onda que se propaga por un **medio con pérdidas**. Veremos cómo se modifica la solución de onda plana y qué efecto tienen las pérdidas. En el apartado 8 veremos qué pasa dentro de un conductor.
 
 ### 7.1 Ondas planas en medios dieléctricos con pérdidas
 

@@ -1,6 +1,6 @@
 ## 5. La ecuación de onda y la solución de onda plana unidimensional
 
-En este tema presentamos el concepto de fenómeno ondulatorio y la **ecuación de ondas unidimensional** para el campo eléctrico y el magnético. Su solución más sencilla es la **onda plana**: de amplitud constante en los planos perpendiculares a la dirección de propagación. Más que una simplificación es una generalización, porque **cualquier onda se puede construir superponiendo ondas planas**.
+En este apartado presentamos el concepto de fenómeno ondulatorio y la **ecuación de ondas unidimensional** para el campo eléctrico y el magnético. Su solución más sencilla es la **onda plana**: de amplitud constante en los planos perpendiculares a la dirección de propagación. Más que una simplificación es una generalización, porque **cualquier onda se puede construir superponiendo ondas planas**.
 
 ### 5.1 Fenómenos ondulatorios
 

@@ -82,5 +82,5 @@ Para $\theta_i=38.10^\circ$ la onda reflejada se cancela (polarización paralela
 [[lab fresnel | Coeficientes de Fresnel y ángulo de Brewster]]
 
 :::tip
-Comprobación rápida: en incidencia normal ($\theta_i=\theta_t=0$) las dos polarizaciones dan $\rho=\dfrac{n_1-n_2}{n_1+n_2}$, que es el $\Gamma=\dfrac{\eta_2-\eta_1}{\eta_2+\eta_1}$ del tema 13. Si tu resultado no coincide en $\theta_i=0$, revisa los sentidos de referencia de los campos.
+Comprobación rápida: en incidencia normal ($\theta_i=\theta_t=0$) las dos polarizaciones dan $\rho=\dfrac{n_1-n_2}{n_1+n_2}$, que es el $\Gamma=\dfrac{\eta_2-\eta_1}{\eta_2+\eta_1}$ del apartado 13. Si tu resultado no coincide en $\theta_i=0$, revisa los sentidos de referencia de los campos.
 :::

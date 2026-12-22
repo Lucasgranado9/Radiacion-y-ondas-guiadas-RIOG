@@ -16,7 +16,7 @@ Aunque una línea de transmisión es un tipo de guía de ondas, en la práctica 
 Así, una primera clasificación distingue:
 
 - las estructuras que soportan un modo de propagación **TEM o quasi‑TEM** (coaxial, bifilar, stripline, microstrip), que se analizan con la **teoría de la línea de transmisión**: un puente entre el análisis de campos y la teoría de circuitos;
-- las que **no** lo soportan (las guías de onda metálicas huecas), que se analizan en términos de **modos** (temas G1 a G5).
+- las que **no** lo soportan (las guías de onda metálicas huecas), que se analizan en términos de **modos** (cuaderno de Guías).
 
 La propagación en medios guiados se puede entender tanto como una especialización de la teoría electromagnética como una extensión de la teoría de circuitos.
 

@@ -92,3 +92,18 @@ Inicio
 ## 3. Cómo se mantiene
 
 El `index.html` se genera con `python3 build.py` a partir de `src/` (ver `README.md`). Los apuntes están en Markdown en `src/apuntes/`.
+
+
+# Auditoría de diciembre de 2026 (versión 3)
+
+| Qué faltaba | Qué se ha hecho |
+|---|---|
+| Las 75 preguntas de test oficiales solo se podían leer | Se contestan, se corrigen y están asignadas a su apartado |
+| No había forma de saber si se había entendido un apartado | Objetivos al empezar y 4 preguntas propias con explicación en cada uno (128) |
+| Los fallos se perdían | Repaso a 1, 3, 7 y 14 días |
+| No se podía ensayar el examen | Simulacro con la duración y la penalización de cada convocatoria |
+| Modelos 3D de alambre | Modelos con materiales, medidas reales y mapas de campo |
+| Parámetros sin valor exacto ni unidades físicas | Valor escribible con unidades y magnitudes reales |
+| Títulos de gráficas cortados y ejes en log₁₀ | Ejes en Hz, m y Ω, y lectura bajo el cursor |
+| En móvil no había índice | Índice desplegable en cada apartado |
+| Solo tema y tamaño de letra | Ajustes de lectura, accesibilidad, exámenes, laboratorios y datos |

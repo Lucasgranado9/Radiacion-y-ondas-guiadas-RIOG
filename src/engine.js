@@ -1,6 +1,4 @@
 
-const LOGO_SVG='<svg class="sisd" viewBox="0 0 32 32" role="img" aria-label="RiOG"><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b7bff"/><stop offset="1" stop-color="#14b8c4"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lgS)"/><path d="M5 16c2.2-6.5 4.4-6.5 6.6 0s4.4 6.5 6.6 0 4.4-6.5 6.6 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
-let LGN=0;const logoSvg=()=>LOGO_SVG.replace(/lgS/g,'lgS'+(++LGN));
 
 // ================= núcleo común =================
 const PI=Math.PI, TAU=2*Math.PI;
@@ -22,63 +20,13 @@ function alpha(c,a){if(c&&c[0]==='#'){let s=c.slice(1);if(s.length===3)s=s.split
 const RO=new ResizeObserver(es=>{for(const e of es){const f=e.target._resize;f&&f();}});
 let LIVE=[];
 function track(cv){LIVE.push(cv);RO.observe(cv);}
-function untrackAll(){for(const c of LIVE)RO.unobserve(c);LIVE=[];}
-const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function untrackAll(){for(const c of LIVE)RO.unobserve(c);LIVE=[];STAGES=[];PLOTS=[];}
+let LOWQ=false;let REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fx=(v,d=3)=>{if(!isFinite(v))return v>0?'∞':'−∞';if(Math.abs(v)>=1e5)return v.toExponential(2).replace('-','−');const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?'−':'')+s;};
 const fc=(re,im,d=3)=>fx(re,d)+(im<0?' − j':' + j')+Math.abs(im).toFixed(d);
 function piFrac(w){const k=w/PI;for(const d of [1,2,3,4,6,8,12]){const n=Math.round(k*d);if(Math.abs(k*d-n)<1e-6){if(n===0)return '0';const num=n===1?'':n===-1?'−':String(n).replace('-','−');return num+'π'+(d>1?'/'+d:'');}}return k.toFixed(3)+'π';}
 function ratApprox(f,maxD=64,tol=4e-4){f=((f%1)+1)%1;for(let d=1;d<=maxD;d++){const k=Math.round(f*d);if(Math.abs(f-k/d)<tol)return [k%d,d];}return null;}
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;}
-
-// ---- escena 3D girable (misma cámara que el visualizador de la exponencial)
-class Stage3D{
-  constructor(parent,o={}){
-    this.o=Object.assign({height:'min(60vh,540px)',def:'3d',scale:1,cy:22,label:'Vista 3D interactiva'},o);
-    this.views=this.o.views||{'3d':['3D',-0.5,-0.32,1]};
-    this.wrap=h('div',{class:'stage'});
-    this.cv=h('canvas',{style:'height:'+this.o.height,role:'img','aria-label':this.o.label});
-    this.wrap.append(this.cv);this.vbtn={};
-    const keys=Object.keys(this.views);
-    if(keys.length>1){const vb=h('div',{class:'views',role:'group','aria-label':'Vistas'});
-      for(const k of keys){const b=h('button',{type:'button',onclick:()=>this.setView(k)},this.views[k][0]);this.vbtn[k]=b;vb.append(b);}this.wrap.append(vb);}
-    this.wrap.append(h('div',{class:'hint'},'Arrastra para girar · rueda o pellizco para zoom · doble clic recentra'));
-    parent.append(this.wrap);
-    this.ctx=this.cv.getContext('2d');this.W=1;this.H=1;this.dpr=1;
-    const v=this.views[this.o.def];this.cam={yaw:v[1],pitch:v[2],persp:v[3],zoom:1};this.setView(this.o.def);
-    this.cv._resize=()=>this.resize();track(this.cv);this.resize();
-    const ptrs=new Map();let pinch0=0,zoom0=1;
-    this.cv.addEventListener('pointerdown',e=>{this.cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=this.cam.zoom;}});
-    this.cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-      if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0)this.cam.zoom=clamp(zoom0*d/pinch0,0.4,3.5);return;}
-      if(Math.abs(dx)+Math.abs(dy)<1)return;
-      this.cam.yaw-=dx*0.008;this.cam.pitch=clamp(this.cam.pitch-dy*0.008,-PI/2,PI/2);
-      this.t={yaw:this.cam.yaw,pitch:this.cam.pitch,persp:1};this.mark(null);});
-    const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;};
-    this.cv.addEventListener('pointerup',up);this.cv.addEventListener('pointercancel',up);
-    this.cv.addEventListener('wheel',e=>{e.preventDefault();this.cam.zoom=clamp(this.cam.zoom*Math.exp(-e.deltaY*0.0012),0.4,3.5);},{passive:false});
-    this.cv.addEventListener('dblclick',()=>{this.cam.zoom=1;this.setView(this.o.def);});
-  }
-  mark(k){for(const kk in this.vbtn)this.vbtn[kk].setAttribute('aria-pressed',String(kk===k));}
-  setView(k){const v=this.views[k];let ty=v[1];if(this.cam){while(ty-this.cam.yaw>PI)ty-=TAU;while(ty-this.cam.yaw<-PI)ty+=TAU;}this.t={yaw:ty,pitch:v[2],persp:v[3]};this.mark(k);}
-  resize(){const b=this.cv.getBoundingClientRect();this.dpr=window.devicePixelRatio||1;this.W=Math.max(1,b.width);this.H=Math.max(1,b.height);this.cv.width=Math.round(this.W*this.dpr);this.cv.height=Math.round(this.H*this.dpr);}
-  begin(dt){const c=this.cam,t=this.t,a=REDUCE?1:Math.min(1,dt*7);
-    c.yaw+=(t.yaw-c.yaw)*a;c.pitch+=(t.pitch-c.pitch)*a;c.persp+=(t.persp-c.persp)*a;
-    const x=this.ctx;x.setTransform(this.dpr,0,0,this.dpr,0,0);x.fillStyle=COL.bg;x.fillRect(0,0,this.W,this.H);
-    x.font='12px ui-monospace, "SF Mono", Menlo, Consolas, monospace';x.textBaseline='middle';x.lineCap='round';
-    this.cy=Math.cos(c.yaw);this.sy=Math.sin(c.yaw);this.cp=Math.cos(c.pitch);this.sp=Math.sin(c.pitch);
-    this.k=Math.min(this.W*(this.W<640?0.92:0.62),this.H*1.1)*0.27*c.zoom*this.o.scale;}
-  P(x,y,z){const x1=x*this.cy+z*this.sy,z1=-x*this.sy+z*this.cy,y2=y*this.cp-z1*this.sp,z2=y*this.sp+z1*this.cp,f=1/(1+this.cam.persp*z2/8);
-    return [this.W/2+x1*f*this.k,this.H/2+this.o.cy-y2*f*this.k,z2,f];}
-  depth(x,y,z){return this.P(x,y,z)[2];}
-  line(a,b,col,w=1,dash){const p=this.P(a[0],a[1],a[2]),q=this.P(b[0],b[1],b[2]),x=this.ctx;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([]);}
-  poly(pts,col,w=1,dash,fill){if(pts.length<2)return;const x=this.ctx;x.beginPath();for(let i=0;i<pts.length;i++){const p=this.P(pts[i][0],pts[i][1],pts[i][2]);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);}
-    if(fill){x.closePath();x.fillStyle=fill;x.fill();}if(col){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([]);}}
-  dot(v,r,col){const p=this.P(v[0],v[1],v[2]),x=this.ctx;x.beginPath();x.arc(p[0],p[1],Math.max(1,r*p[3]),0,TAU);x.fillStyle=col;x.fill();}
-  ring(v,r,col,w=1.5){const p=this.P(v[0],v[1],v[2]),x=this.ctx;x.beginPath();x.arc(p[0],p[1],Math.max(1,r*p[3]),0,TAU);x.strokeStyle=col;x.lineWidth=w;x.stroke();}
-  text(v,s,col,align='center',font){const p=this.P(v[0],v[1],v[2]),x=this.ctx;if(font)x.font=font;x.fillStyle=col;x.textAlign=align;x.fillText(s,p[0],p[1]);if(font)x.font='12px ui-monospace, "SF Mono", Menlo, Consolas, monospace';}
-  stem(x0,z0,y,col,w=1.4,r=3.4){this.line([x0,0,z0],[x0,y,z0],col,w);this.dot([x0,y,z0],r,col);}
-}
 
 // ---- gráfica 2D
 function niceStep(span,count){const raw=span/count;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}
@@ -86,47 +34,65 @@ function numLabel(v,step){const d=step>=1?0:Math.min(4,Math.ceil(-Math.log10(ste
 function piLabel(k2){ // k2 = número de medios π
   if(k2===0)return '0';if(k2%2===0){const m=k2/2;return m===1?'π':m===-1?'−π':String(m).replace('-','−')+'π';}
   return (k2===1?'':k2===-1?'−':String(k2).replace('-','−'))+'π/2';}
+let PLOTS=[];
+const CHIP={azul:'--re',naranja:'--im',turquesa:'--hl',gris:'--muted'};
+// «E (azul) y H (naranja)» → etiquetas con su color; el nombre queda para lectores de pantalla
+const chipTitle=t=>String(t).replace(/</g,'&lt;').replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/log₁₀ ?\(([^)]*)\)/,'$1').replace(/\s*\((azul|naranja|turquesa|gris)([^)]*)\)/g,(m,c,r)=>`<i class="chip" style="background:var(${CHIP[c]})"></i><span class="sr"> (${c})</span>${r.replace(/^,?\s*/,' ').trim()?' <small>'+r.replace(/^,?\s*/,'')+'</small>':''}`);
 class Plot2D{
   constructor(parent,o={}){
     this.o=Object.assign({height:'170px',x:[-10,10],y:[-1,1],xt:'int',title:'',xl:'n',equal:false},o);
-    this.wrap=h('div',{class:'plot'});this.cv=h('canvas',{style:'height:'+this.o.height,role:'img','aria-label':this.o.title||'Gráfica'});
-    this.wrap.append(this.cv);parent.append(this.wrap);this.ctx=this.cv.getContext('2d');this.W=1;this.H=1;this.dpr=1;
+    if(/^log₁₀ f/.test(this.o.xl)){this.o.dec='Hz';this.o.xl='frecuencia';}else if(/^log₁₀/.test(this.o.xl)){this.o.dec='';this.o.xl=this.o.xl.replace(/^log₁₀ ?/,'').replace(/^\((.*)\)$/,'$1');}
+    this.wrap=h('div',{class:'plot'});this.tt=h('div',{class:'ptt'});this.cv=h('canvas',{style:'height:'+(this.o.equal?'min(calc('+this.o.height+' + 6px),94vw)':'calc('+this.o.height+' + 6px)'),role:'img','aria-label':this.o.title||'Gráfica'});
+    this.wrap.append(this.tt,this.cv);parent.append(this.wrap);this.ctx=this.cv.getContext('2d');this.W=1;this.H=1;this.dpr=1;this.cs=[];PLOTS.push(this);
+    this.cv.addEventListener('pointermove',e=>{const b=this.cv.getBoundingClientRect();this.mx=e.clientX-b.left;this.my=e.clientY-b.top;});this.cv.addEventListener('pointerleave',()=>{this.mx=null;});
     this.cv._resize=()=>this.resize();track(this.cv);this.resize();}
   resize(){const b=this.cv.getBoundingClientRect();this.dpr=window.devicePixelRatio||1;this.W=Math.max(1,b.width);this.H=Math.max(1,b.height);this.cv.width=Math.round(this.W*this.dpr);this.cv.height=Math.round(this.H*this.dpr);}
   X(v){return this.l+(v-this.xr[0])/(this.xr[1]-this.xr[0])*this.pw;}
   Y(v){return this.t+(1-(v-this.yr[0])/(this.yr[1]-this.yr[0]))*this.ph;}
   begin(){const x=this.ctx,o=this.o;x.setTransform(this.dpr,0,0,this.dpr,0,0);x.fillStyle=COL.bg;x.fillRect(0,0,this.W,this.H);x.lineCap='round';
-    this.l=48;this.r=16;this.t=o.title?26:12;this.b=24;this.pw=this.W-this.l-this.r;this.ph=this.H-this.t-this.b;
+    if(this._tt!==o.title){this._tt=o.title;this.tt.innerHTML=chipTitle(o.title||'');this.tt.hidden=!o.title;this.cv.setAttribute('aria-label',o.title||'Gráfica');}this.cs=[];
+    this.l=52;this.r=18;this.t=12;this.b=o.xl?40:24;this.pw=this.W-this.l-this.r;this.ph=this.H-this.t-this.b;
     this.yr=o.y.slice();this.xr=o.x.slice();
     if(o.equal){const cx=(o.x[0]+o.x[1])/2,half=(o.y[1]-o.y[0])/2*this.pw/this.ph;this.xr=[cx-half,cx+half];
       const need=(o.x[1]-o.x[0])/2;if(half<need){const cy=(o.y[0]+o.y[1])/2,hy=need*this.ph/this.pw;this.xr=o.x.slice();this.yr=[cy-hy,cy+hy];}}
-    x.font='11px ui-monospace, "SF Mono", Menlo, Consolas, monospace';x.textBaseline='middle';
+    x.font='500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';x.textBaseline='middle';
     // eje y
     const ys=niceStep(this.yr[1]-this.yr[0],4);x.textAlign='right';
-    for(let v=Math.ceil(this.yr[0]/ys)*ys;v<=this.yr[1]+1e-9;v+=ys){const Y=this.Y(v);x.strokeStyle=COL.grid;x.lineWidth=1;x.beginPath();x.moveTo(this.l,Y);x.lineTo(this.l+this.pw,Y);x.stroke();x.fillStyle=COL.mu;x.fillText(numLabel(Math.abs(v)<1e-12?0:v,ys),this.l-6,Y);}
+    for(let v=Math.ceil(this.yr[0]/ys)*ys;v<=this.yr[1]+1e-9;v+=ys){const Y=this.Y(v);x.strokeStyle=COL.grid;x.lineWidth=1;x.beginPath();x.moveTo(this.l,Y);x.lineTo(this.l+this.pw,Y);x.stroke();x.fillStyle=COL.mu;x.fillText(o.ydec!==undefined?fu(10**v,o.ydec,0):numLabel(Math.abs(v)<1e-12?0:v,ys),this.l-8,Y);}
     // eje x
     x.textAlign='center';const span=this.xr[1]-this.xr[0];let ticks=[];
-    if(o.xt==='pi'){const st=span>5*PI?2:1;for(let k=Math.ceil(this.xr[0]/(PI/2)/st)*st;k*PI/2<=this.xr[1]+1e-9;k+=st)ticks.push([k*PI/2,piLabel(k)]);}
+    if(o.dec!==undefined){const a=Math.floor(this.xr[0]),b=Math.ceil(this.xr[1]);x.strokeStyle=alpha(COL.mu,.12);if(span<=5)for(let e=a;e<b;e++)for(let m=2;m<10;m++){const v=e+Math.log10(m);if(v<=this.xr[0]||v>=this.xr[1])continue;x.beginPath();x.moveTo(this.X(v),this.t);x.lineTo(this.X(v),this.t+this.ph);x.stroke();}
+      const w=this.pw/span,ev=w<34?3:w<58?2:1;for(let e=a;e<=b;e++)for(const m of span<=2.6?[1,2,5]:[1]){const v=e+Math.log10(m);if(v<this.xr[0]-1e-9||v>this.xr[1]+1e-9||(m===1&&e%ev))continue;ticks.push([v,o.dec?fu(10**v,o.dec,0):String(+(10**v).toPrecision(2))]);}}
+    else if(o.xt==='pi'){const st=span>5*PI?2:1;for(let k=Math.ceil(this.xr[0]/(PI/2)/st)*st;k*PI/2<=this.xr[1]+1e-9;k+=st)ticks.push([k*PI/2,piLabel(k)]);}
     else{let st=niceStep(span,o.xt==='int'?9:6);if(o.xt==='int')st=Math.max(1,Math.round(st));for(let v=Math.ceil(this.xr[0]/st)*st;v<=this.xr[1]+1e-9;v+=st)ticks.push([v,numLabel(v,st)]);}
     for(const [v,s] of ticks){const X=this.X(v);x.strokeStyle=COL.grid;x.beginPath();x.moveTo(X,this.t);x.lineTo(X,this.t+this.ph);x.stroke();x.fillStyle=COL.mu;x.fillText(s,X,this.t+this.ph+12);}
     if(this.yr[0]<0&&this.yr[1]>0){x.strokeStyle=alpha(COL.mu,.6);x.beginPath();x.moveTo(this.l,this.Y(0));x.lineTo(this.l+this.pw,this.Y(0));x.stroke();}
-    if(o.xl){x.textAlign='right';x.fillStyle=COL.ink;x.fillText(o.xl,this.W-4,this.t+this.ph+12);}
-    if(o.title){x.font='500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';x.textAlign='left';x.fillStyle=COL.ink;x.fillText(o.title,this.l,13);x.font='11px ui-monospace, "SF Mono", Menlo, Consolas, monospace';}
+    if(o.xl){x.textAlign='center';x.fillStyle=COL.mu;x.fillText(o.xl,this.l+this.pw/2,this.t+this.ph+29);}
   }
+  // lectura bajo el cursor: valor de x y de cada curva
+  end(){if(this.mx==null)return;const x=this.ctx,mx=this.mx;if(mx<this.l||mx>this.l+this.pw||this.my<this.t||this.my>this.t+this.ph)return;const xv=this.xr[0]+(mx-this.l)/this.pw*(this.xr[1]-this.xr[0]),o=this.o;
+    const nf=v=>fx(v,Math.abs(v)>=100?1:Math.abs(v)>=1?2:3);let rows=[];
+    if(o.equal){const yv=this.yr[1]-(this.my-this.t)/this.ph*(this.yr[1]-this.yr[0]);rows=[[nf(xv)+' , '+nf(yv),COL.ink]];}
+    else{x.strokeStyle=alpha(COL.ink,.35);x.lineWidth=1;x.setLineDash([]);x.beginPath();x.moveTo(mx,this.t);x.lineTo(mx,this.t+this.ph);x.stroke();
+      rows.push([(o.xl||'x')+' = '+(o.dec!==undefined?(o.dec?fu(10**xv,o.dec,2):nf(10**xv)):o.xt==='pi'?nf(xv/PI)+'π':nf(xv)),COL.ink]);
+      for(const [p,c] of this.cs){let y=null;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];if(a&&b&&isFinite(a[1])&&isFinite(b[1])&&(a[0]-xv)*(b[0]-xv)<=0&&a[0]!==b[0]){y=a[1]+(b[1]-a[1])*(xv-a[0])/(b[0]-a[0]);break;}}
+        if(y!==null&&y>=this.yr[0]&&y<=this.yr[1]&&rows.length<6){x.beginPath();x.arc(mx,this.Y(y),4,0,TAU);x.fillStyle=c;x.fill();x.strokeStyle=COL.bg;x.lineWidth=1.5;x.stroke();rows.push([o.ydec!==undefined?fu(10**y,o.ydec,2):nf(y),c]);}}}
+    x.font='600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';const w=Math.max(...rows.map(r=>x.measureText(r[0]).width))+20,hh=rows.length*17+10;let bx=mx+12,by=clamp(this.my-hh-6,2,this.H-hh-2);if(bx+w>this.W)bx=mx-w-12;
+    x.fillStyle=alpha(COL.bg,.95);x.strokeStyle=COL.line;x.lineWidth=1;x.beginPath();x.roundRect?x.roundRect(bx,by,w,hh,8):x.rect(bx,by,w,hh);x.fill();x.stroke();x.textAlign='left';rows.forEach((r,i)=>{x.fillStyle=r[1];x.fillText(r[0],bx+10,by+14+i*17);});}
   clip(){const x=this.ctx;x.save();x.beginPath();x.rect(this.l,this.t-2,this.pw,this.ph+4);x.clip();}
   unclip(){this.ctx.restore();}
   stem(xv,yv,col,r=3,w=1.4){if(xv<this.xr[0]-1e-9||xv>this.xr[1]+1e-9)return;const x=this.ctx,X=this.X(xv),y0=this.Y(clamp(0,this.yr[0],this.yr[1])),Y=this.Y(clamp(yv,this.yr[0],this.yr[1]));
     x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(X,y0);x.lineTo(X,Y);x.stroke();x.beginPath();x.arc(X,Y,r,0,TAU);x.fillStyle=col;x.fill();}
   ring(xv,yv,col,r=4.5,w=1.5){if(xv<this.xr[0]-1e-9||xv>this.xr[1]+1e-9)return;const x=this.ctx;x.beginPath();x.arc(this.X(xv),this.Y(clamp(yv,this.yr[0],this.yr[1])),r,0,TAU);x.strokeStyle=col;x.lineWidth=w;x.stroke();}
   dot(xv,yv,col,r=4){const x=this.ctx;x.beginPath();x.arc(this.X(xv),this.Y(yv),r,0,TAU);x.fillStyle=col;x.fill();}
-  curve(pts,col,w=1.6,dash){if(pts.length<2)return;this.clip();const x=this.ctx;x.beginPath();let pen=false;
+  curve(pts,col,w=1.6,dash){if(pts.length<2)return;if(this.mx!=null&&w>=1.5)this.cs.push([pts,col]);this.clip();const x=this.ctx;x.beginPath();let pen=false;
     for(const p of pts){if(p==null||!isFinite(p[1])){pen=false;continue;}const X=this.X(p[0]),Y=this.Y(clamp(p[1],this.yr[0]-10*(this.yr[1]-this.yr[0]),this.yr[1]+10*(this.yr[1]-this.yr[0])));pen?x.lineTo(X,Y):x.moveTo(X,Y);pen=true;}
     x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.stroke();x.setLineDash([]);this.unclip();}
   fill(pts,col,base=0){if(pts.length<2)return;this.clip();const x=this.ctx;x.beginPath();x.moveTo(this.X(pts[0][0]),this.Y(base));for(const p of pts)x.lineTo(this.X(p[0]),this.Y(clamp(p[1],this.yr[0]-1,this.yr[1]+1)));x.lineTo(this.X(pts[pts.length-1][0]),this.Y(base));x.closePath();x.fillStyle=col;x.fill();this.unclip();}
   vline(xv,col,dash,w=1){const x=this.ctx,X=this.X(xv);x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();x.moveTo(X,this.t);x.lineTo(X,this.t+this.ph);x.stroke();x.setLineDash([]);}
   hline(yv,col,dash,w=1){if(yv<this.yr[0]||yv>this.yr[1])return;const x=this.ctx,Y=this.Y(yv);x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();x.moveTo(this.l,Y);x.lineTo(this.l+this.pw,Y);x.stroke();x.setLineDash([]);}
   band(x0,x1,col){const x=this.ctx;const a=this.X(Math.max(x0,this.xr[0])),b=this.X(Math.min(x1,this.xr[1]));if(b<=a)return;x.fillStyle=col;x.fillRect(a,this.t,b-a,this.ph);}
-  label(xv,yv,s,col,align='left',font){const x=this.ctx;if(font)x.font=font;x.fillStyle=col;x.textAlign=align;x.fillText(s,this.X(xv),this.Y(yv));if(font)x.font='11px ui-monospace, "SF Mono", Menlo, Consolas, monospace';}
+  label(xv,yv,s,col,align='left',font){const x=this.ctx;if(font)x.font=font;x.fillStyle=col;x.textAlign=align;x.fillText(s,this.X(xv),this.Y(yv));if(font)x.font='500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';}
   labelPx(px,py,s,col,align='left'){const x=this.ctx;x.fillStyle=col;x.textAlign=align;x.fillText(s,px,py);}
 }
 function autoY(vals,pad=1.15,minSpan=1){let lo=0,hi=0;for(const v of vals){if(!isFinite(v))continue;if(v<lo)lo=v;if(v>hi)hi=v;}
@@ -135,11 +101,25 @@ function autoY(vals,pad=1.15,minSpan=1){let lo=0,hi=0;for(const v of vals){if(!i
 // ---- controles del panel
 let UID=0;
 function Sec(panel,title){const s=h('div',{class:'sec'});if(title)s.append(h('h2',null,title));panel.append(s);return s;}
+// interpreta lo que se escribe en un control: «2.4 GHz», «50», «1.3e-5», «−35°»
+const UNITS=['Hz','V/m','A/m','H/m','F/m','S/m','Ω/m','W/m²','W','V','A','H','F','S','s','m','bit/s','Ω','C'];const PRE={E:1e18,P:1e15,T:1e12,G:1e9,M:1e6,k:1e3,m:1e-3,'µ':1e-6,u:1e-6,n:1e-9,p:1e-12,f:1e-15};
+function parseNum(t,unit){t=String(t).trim().replace(/−/g,'-').replace(/,/g,'.');if(/^-?∞/.test(t))return t[0]==='-'?-Infinity:Infinity;
+  t=t.replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/,(m,e)=>'e'+[...e].map(c=>c==='⁻'?'-':'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
+  const m=/^(-?\d*\.?\d+(?:e[+-]?\d+)?)\s*(.*)$/i.exec(t);if(!m)return NaN;const u=m[2]||unit||'';const f=u.length>1&&PRE[u[0]]&&UNITS.includes(u.slice(1))?PRE[u[0]]:1;return +m[1]*f;}
 function Slider(parent,{label,min,max,step,value,fmt=v=>String(v),on}){
-  const id='c'+(++UID);const out=h('output',{for:id});const inp=h('input',{type:'range',id,min,max,step});
-  const w=h('div',{class:'ctl'},h('label',{for:id},label),out,inp);parent.append(w);
-  const api={el:w,input:inp,v:+value,set(v){api.v=+v;inp.value=v;out.textContent=fmt(+v);},show(b){w.hidden=!b;}};
-  inp.addEventListener('input',()=>{api.v=+inp.value;out.textContent=fmt(api.v);on&&on(api.v);});api.set(value);return api;}
+  const id='c'+(++UID);const num=h('input',{type:'text',class:'num',inputmode:'text',autocomplete:'off',spellcheck:'false','aria-label':label+': escribe un valor',title:'Escribe un valor exacto'});const inp=h('input',{type:'range',id,min,max,step});
+  const w=h('div',{class:'ctl'},h('label',{for:id},label),num,inp);parent.append(w);
+  const show=v=>{const t=fmt(+v);if(document.activeElement!==num||num._k){num.value=t;num.size=Math.max(4,t.length);}inp.setAttribute('aria-valuetext',t);inp.style.setProperty('--p',(100*(clamp(+v,min,max)-min)/((max-min)||1))+'%');};
+  const api={el:w,input:inp,v:+value,set(v){api.v=+v;inp.value=v;show(v);},show(b){w.hidden=!b;}};
+  inp.addEventListener('input',()=>{api.v=+inp.value;show(api.v);on&&on(api.v);});
+  const unit=()=>fmt(api.v).replace(/^[−-]?[\d.]+(·10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?\s*/,'');
+  const commit=()=>{const u=unit(),t=parseNum(num.value,u);num._k=1;if(isNaN(t)){show(api.v);num._k=0;return;}
+    const g=v=>parseNum(fmt(v),'');let lo=+min,hi=+max;if(!(g(hi)>=g(lo))){show(api.v);num._k=0;return;}
+    if(t<=g(lo))hi=lo;else if(t>=g(hi))lo=hi;else{let a=lo,b=hi;for(let i=0;i<60;i++){const m=(lo+hi)/2;g(m)<t?lo=m:hi=m;}for(let i=0;i<60;i++){const m=(a+b)/2;g(m)<=t?a=m:b=m;}lo=Math.min(lo,a);hi=Math.max(hi,b);}
+    const st=+step||0;let v=(lo+hi)/2;if(st>=.5)v=Math.round(v/st)*st;v=+v.toPrecision(10);api.v=v;inp.value=v;on&&on(v);show(api.v);num._k=0;};
+  num.addEventListener('focus',()=>num.select());num.addEventListener('change',commit);
+  num.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();num.select();}else if(e.key==='Escape'){num._k=1;show(api.v);num._k=0;num.blur();}});
+  api.set(value);return api;}
 function Seg(parent,{opts,value,on,label}){
   const g=h('div',{class:'seg',role:'group','aria-label':label||'Opciones'});const bs={};
   const api={v:String(value),el:g,bs,set(k){k=String(k);api.v=k;for(const kk in bs)bs[kk].setAttribute('aria-pressed',String(kk===k));},hide(k,hd){bs[k].hidden=hd;}};
@@ -150,7 +130,7 @@ function Btns(parent,list){const r=h('div',{class:'row'});for(const [t,f] of lis
 function Player(parent,{on,label='▶ Reproducir'}={}){const b=h('button',{type:'button'});const api={btn:b,playing:false,set(v){api.playing=v;b.textContent=v?'❚❚ Pausa':label;}};
   b.addEventListener('click',()=>{const v=!api.playing;api.set(v);on&&on(v);});api.set(false);parent.append(b);return api;}
 function Pill(parent){const p=h('span',{class:'pill'});parent.append(p);return {el:p,set(cls,t){p.className='pill '+cls;if(p.textContent!==t)p.textContent=t;}};}
-function Read(parent){const d=h('div',{class:'read'});parent.append(d);return {el:d,set(s){setHTML(d,s);}};}
+function Read(parent){const d=h('div',{class:'read'});parent.append(d);return {el:d,set(s){if(d._r===s)return;d._r=s;setHTML(d,s.split(/<br>/).map(x=>`<div class="rl">${x}</div>`).join(''));}};}
 function Legend(parent,items){const d=h('div',{class:'legend'});for(const [c,t] of items)d.append(h('span',null,h('i',{style:'background:var('+c+')'}),t));parent.append(d);return d;}
 function Note(parent,html){const d=h('div',{class:'note',html});parent.append(d);return d;}
 function Select(parent,{opts,value,on,label}){const id='c'+(++UID);const s=h('select',{class:'sel',id,'aria-label':label||'Elegir'});for(const [k,t] of opts)s.append(h('option',{value:k},t));s.value=value;s.addEventListener('change',()=>on&&on(s.value));parent.append(s);return s;}
@@ -205,10 +185,6 @@ const fsci=(v,d=2)=>{if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(
 const fu=(v,u,d=3)=>{const P=[[1e18,'E'],[1e15,'P'],[1e12,'T'],[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];const a=Math.abs(v);for(const [f,p] of P)if(a>=f*0.9999||f===1e-15)return fx(v/f,d).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')+' '+p+u;return fx(v,d)+' '+u;};
 // ---- constantes físicas
 const C0=2.998e8,MU0=4*Math.PI*1e-7,EPS0=8.854e-12,ETA0=376.73;
-// ---- flecha 3D sobre un Stage3D (punta en pantalla)
-function arrow3(st,a,b,col,w=2,hs=9){const p=st.P(a[0],a[1],a[2]),q=st.P(b[0],b[1],b[2]),x=st.ctx;const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);
-  x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();if(L<2)return;
-  const ux=dx/L,uy=dy/L,s=Math.min(hs,L*0.45);x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]-ux*s-uy*s*0.45,q[1]-uy*s+ux*s*0.45);x.lineTo(q[0]-ux*s+uy*s*0.45,q[1]-uy*s-ux*s*0.45);x.closePath();x.fillStyle=col;x.fill();}
 const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
   cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2]),unit:a=>{const L=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/L,a[1]/L,a[2]/L];}};
 // ejes cartesianos etiquetados (x, y, z) en una escena
@@ -384,7 +360,7 @@ mount({stage,panel}){
   const pw=new Plot2D(stage,{height:'170px',x:[0,3],y:[-1.3,1.3],xt:'num',xl:'distancia (en longitudes de onda de la escala)',title:''});
   const ft=FTCard(stage,'Frecuencia y longitud de onda');
   let sec=Sec(panel,'Frecuencia');
-  const sf=Slider(sec,{label:'log₁₀ f',min:3.5,max:21,step:0.01,value:S.lf,fmt:v=>fu(10**v,'Hz'),on:v=>S.lf=v});
+  const sf=Slider(sec,{label:'Frecuencia',min:3.5,max:21,step:0.01,value:S.lf,fmt:v=>fu(10**v,'Hz'),on:v=>S.lf=v});
   sec=Sec(panel,'Ejemplos');
   const go=v=>{S.lf=Math.log10(v);sf.set(S.lf);};
   Btns(sec,[['Radio FM 100 MHz',()=>go(1e8)],['Wifi 2.4 GHz',()=>go(2.4e9)],['Satélite 12 GHz',()=>go(1.2e10)],['Fibra 1550 nm',()=>go(C0/1550e-9)],['Luz verde 550 nm',()=>go(C0/550e-9)],['Rayos X 1 nm',()=>go(C0/1e-9)]]);
@@ -401,7 +377,7 @@ mount({stage,panel}){
     SUBB.forEach(([n,a,b],i)=>{const on=f>=a&&f<b;R(a,b,1.1,2.0,alpha(COL.im,on?.3:.07+0.04*(i%2)),alpha(COL.im,.45));p.label((Math.log10(a)+Math.log10(b))/2,1.55,n,on?COL.ink:COL.mu,'center');});
     R(3e3,3e12,0.45,0.75,alpha(COL.hl,.25),alpha(COL.hl,.6));p.label(7.5,0.6,'espectro radioeléctrico: 3 kHz – 3000 GHz',COL.ink,'center');
     p.unclip();p.vline(S.lf,COL.ink,null,2);
-    for(let e=-12;e<=4;e+=2){const lfe=Math.log10(C0/10**e);if(lfe>3.2&&lfe<21.5){x.fillStyle=COL.mu;x.textAlign='center';x.font='10px ui-monospace, "SF Mono", Menlo, monospace';x.fillText('λ=10'+(e<0?'⁻':'')+String(Math.abs(e)).replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])+' m',p.X(lfe),p.Y(3.85));}}
+    for(let e=-12;e<=4;e+=4){const lfe=Math.log10(C0/10**e);if(lfe>3.2&&lfe<21.5){x.fillStyle=COL.mu;x.textAlign='center';x.font='500 10.5px -apple-system, "Segoe UI", system-ui, sans-serif';x.fillText('λ=10'+(e<0?'⁻':'')+String(Math.abs(e)).replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])+' m',p.X(lfe),p.Y(3.85));}}
     // onda a escala: cuántas longitudes de onda caben en un metro de referencia
     const band=BANDS.find(([n,a,b])=>f>=a&&f<b),sb=SUBB.find(([n,a,b])=>f>=a&&f<b),serv=SERV.find(([lim])=>f<lim);
     const nm=lam*1e9,isVis=nm>=380&&nm<=780;
@@ -423,20 +399,24 @@ theory:TX`<p>Cada ley de Maxwell relaciona una integral sobre una superficie o u
 <li><b>Ampère–Maxwell</b>: la circulación de \(\vec H\) es la corriente que atraviesa la superficie, incluida la de desplazamiento. Entre las placas de un condensador no hay corriente de conducción, pero \(\partial\vec D/\partial t\) la sustituye y el campo magnético sigue rodeando el hueco.</li></ul>`,
 observe:['Gauss (E): cambia el radio de la esfera y el flujo no cambia; saca la carga fuera y el flujo se anula.','Faraday: la f.e.m. es máxima cuando el flujo cambia más deprisa (el imán cruza la espira), no cuando el flujo es máximo.','Ampère–Maxwell: en el hueco del condensador el campo magnético existe igual, gracias a la corriente de desplazamiento.'],
 mount({stage,panel}){
-  const S={m:'gaussE',q:1,r:1.1,off:0,t:0};
+  const S={m:'gaussE',q:1,r:1.1,off:0,t:0,I:1,rh:5,N:100,fr:2,B0:.2};// Q en nC, r en m; I en A, rh en cm; N espiras, imán a fr Hz
   const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.6,-0.35,1],front:['De frente',0,0,0],top:['Desde arriba',0,-PI/2,0]},label:'Leyes de Maxwell en 3D'});
   const pt=new Plot2D(stage,{height:'170px',x:[0,4*PI],y:[-1.2,1.2],xt:'pi',xl:'ωt',title:''});
   const ft=FTCard(stage,'Ley de Maxwell');
   let sec=Sec(panel,'Ley');
   Seg(sec,{opts:[['gaussE','Gauss E'],['gaussB','Gauss B'],['faraday','Faraday'],['ampere','Ampère–Maxwell']],value:S.m,on:v=>{S.m=v;vis();}});
   sec=Sec(panel,'Parámetros');
-  const sq=Slider(sec,{label:'Carga Q (unidades)',min:-2,max:2,step:0.1,value:S.q,fmt:v=>v.toFixed(1),on:v=>S.q=v});
-  const sr=Slider(sec,{label:'Radio de la superficie',min:0.4,max:1.8,step:0.01,value:S.r,fmt:v=>v.toFixed(2),on:v=>S.r=v});
-  const so=Slider(sec,{label:'Posición de la carga (x)',min:0,max:2.6,step:0.01,value:S.off,fmt:v=>v.toFixed(2),on:v=>S.off=v});
+  const sq=Slider(sec,{label:'Carga Q',min:-2,max:2,step:0.1,value:S.q,fmt:v=>fx(v,1)+' nC',on:v=>S.q=v});
+  const sr=Slider(sec,{label:'Radio de la superficie',min:0.4,max:1.8,step:0.01,value:S.r,fmt:v=>v.toFixed(2)+' m',on:v=>S.r=v});
+  const so=Slider(sec,{label:'Posición de la carga (x)',min:0,max:2.6,step:0.01,value:S.off,fmt:v=>v.toFixed(2)+' m',on:v=>S.off=v});
+  const sN=Slider(sec,{label:'Espiras de la bobina N',min:1,max:500,step:1,value:S.N,on:v=>S.N=v});
+  const sFr=Slider(sec,{label:'Vaivén del imán',min:0.5,max:10,step:0.1,value:S.fr,fmt:v=>v.toFixed(1)+' Hz',on:v=>S.fr=v});
+  const sB=Slider(sec,{label:'Campo del imán B₀',min:0.01,max:1.2,step:0.01,value:S.B0,fmt:v=>v.toFixed(2)+' T',on:v=>S.B0=v});
+  const sI=Slider(sec,{label:'Amplitud de la corriente I₀',min:0.1,max:20,step:0.1,value:S.I,fmt:v=>v.toFixed(1)+' A',on:v=>S.I=v});
   const pl=Player(sec,{label:'▶ Animar en el tiempo'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);
   Legend(sec,[['--re','campo E / D'],['--im','campo B / H'],['--hl','superficie, contorno o corriente']]);
-  function vis(){sq.show(S.m==='gaussE');so.show(S.m==='gaussE');sr.show(S.m==='gaussE'||S.m==='gaussB'||S.m==='ampere');pt.wrap.hidden=!(S.m==='faraday'||S.m==='ampere');}vis();
+  function vis(){sq.show(S.m==='gaussE');so.show(S.m==='gaussE');sr.show(S.m!=='faraday');sN.show(S.m==='faraday');sFr.show(S.m==='faraday');sB.show(S.m==='faraday');sI.show(S.m==='ampere');pt.wrap.hidden=!(S.m==='faraday'||S.m==='ampere');}vis();
   const sph=(r,c)=>{for(let a=0;a<PI;a+=PI/8){const q=[];for(let b=0;b<=TAU+0.01;b+=0.12)q.push([r*Math.cos(b)*Math.sin(a),r*Math.cos(a),r*Math.sin(b)*Math.sin(a)]);st.poly(q,c,1);}
     for(let b=0;b<TAU;b+=PI/6){const q=[];for(let a=0;a<=PI+0.01;a+=0.12)q.push([r*Math.sin(a)*Math.cos(b),r*Math.cos(a),r*Math.sin(a)*Math.sin(b)]);st.poly(q,c,1);}};
   const fib=n=>{const out=[];const g=PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+0.5)/n,r=Math.sqrt(1-y*y),t=g*i;out.push([r*Math.cos(t),y,r*Math.sin(t)]);}return out;};
@@ -446,21 +426,21 @@ mount({stage,panel}){
     st.begin(dt);const m=S.m;
     if(m==='gaussE'){
       const c=[S.off,0,0],Q=S.q,inside=Math.abs(S.off)<S.r;
-      sph(S.r,alpha(COL.hl,.35));
+      st.ball([0,0,0],S.r,COL.hl,{a:.13});sph(S.r,alpha(COL.hl,.22));
       // líneas radiales desde la carga
       for(const d of DIRS.slice(0,26)){const a=v3.add(c,v3.mul(d,0.18)),b=v3.add(c,v3.mul(d,2.4));st.line(Q>=0?a:b,Q>=0?b:a,alpha(COL.re,.22+0.1*Math.abs(Q)),1);}
       // vectores E sobre la superficie
       for(const d of DIRS){const pnt=v3.mul(d,S.r),rv=v3.sub(pnt,c),R=v3.len(rv);const E=v3.mul(v3.unit(rv),Q*0.22/Math.max(R*R,0.12));const out=v3.dot(E,d)>=0;arrow3(st,pnt,v3.add(pnt,E),out?COL.re:alpha(COL.im,.9),1.6,6);}
-      st.dot(c,7,Q>=0?COL.re:COL.im);st.text(v3.add(c,[0,0.22,0]),Q>=0?'+Q':'−Q',COL.ink);
+      st.dot(c,12,Q>=0?COL.re:COL.im);st.text(v3.add(c,[0,0.26,0]),Q>=0?'+Q':'−Q',COL.ink);const Es=8.988*Math.abs(Q)/(S.r*S.r);
       const flux=inside?Q:0;pill.set(inside?'ok':'info',inside?'Carga dentro: Φ = Q/ε₀':'Carga fuera: lo que entra sale, Φ = 0');
-      rd.set(`Φ<sub>E</sub> = ∮E·ds = <span class="h">${fx(flux,2)}</span> · Q/ε₀ unidades<br>radio de la superficie: <span>${S.r.toFixed(2)}</span><br>E en la superficie ∝ 1/r²: el área crece como r² y el flujo no cambia`);
+      rd.set(`flujo Φ<sub>E</sub> = Q<sub>int</sub>/ε₀ = <span class="h">${fx(flux*112.94,1)} V·m</span><br>área 4πr² = <span>${(4*PI*S.r*S.r).toFixed(2)} m²</span>${S.off===0?`<br>E en la superficie = <span>${fx(Es,2)} V/m</span>`:''}<br>si r se duplica, E cae a la cuarta parte y el área se multiplica por 4: el flujo no cambia`);
       ft.set(TX`\oint_S\vec E\cdot d\vec s=\frac{Q_{\text{int}}}{\varepsilon_0}\quad\Longleftrightarrow\quad\nabla\cdot\vec E=\frac{\rho}{\varepsilon_0}`,TX`\Phi_E=${inside?tnz(Q,1)+'\\,\\frac{1}{\\varepsilon_0}':'0'}\quad\text{(${inside?'carga encerrada':'carga exterior'})}`);
     }else if(m==='gaussB'){
-      sph(S.r,alpha(COL.hl,.35));
+      st.ball([0,0,0],S.r,COL.hl,{a:.12});sph(S.r,alpha(COL.hl,.2));
       // dipolo magnético (espira pequeña) en el origen: líneas r = L sin²θ en varios planos
       for(let ph=0;ph<TAU;ph+=TAU/8)for(const L of [0.7,1.3,2.1]){const q=[];for(let th=0.05;th<PI-0.05;th+=0.03){const r=L*Math.sin(th)**2;q.push([r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph)]);}st.poly(q,alpha(COL.im,.5),1.3);
         const th=PI/2,r=L;const pm=[r*Math.cos(ph),0,r*Math.sin(ph)];arrow3(st,pm,v3.add(pm,[0,-0.18,0]),COL.im,1.6,6);}
-      const ring=[];for(let a=0;a<=TAU+0.01;a+=0.1)ring.push([0.15*Math.cos(a),0,0.15*Math.sin(a)]);st.poly(ring,COL.hl,2.4);
+      const ring=[];for(let a=0;a<=TAU+0.01;a+=0.1)ring.push([0.15*Math.cos(a),0,0.15*Math.sin(a)]);st.poly(ring,MAT.cobre,6,null,null,1);
       // flechas de B sobre la esfera
       for(const d of DIRS){const pnt=v3.mul(d,S.r);const r=S.r,ct=d[1];const Br=2*ct/r**3,Bt=Math.sqrt(Math.max(0,1-ct*ct))/r**3;const th=v3.unit(v3.sub([0,-1,0],v3.mul(d,-ct)));// dirección θ̂ (hacia abajo)
         const B=v3.add(v3.mul(d,Br*0.12),v3.mul(v3.unit([d[0]*ct,-(1-ct*ct),d[2]*ct]),Bt*0.12));arrow3(st,pnt,v3.add(pnt,B),v3.dot(B,d)>=0?COL.im:alpha(COL.re,.8),1.4,5);}
@@ -470,23 +450,23 @@ mount({stage,panel}){
     }else if(m==='faraday'){
       const R=1,zm=1.6*Math.cos(S.t*0.6);// posición del imán sobre el eje de la espira
       const flux=z=>1/Math.pow(1+z*z/(R*R),1.5);const ph=flux(zm),dph=-3*zm/(R*R)*Math.pow(1+zm*zm/(R*R),-2.5)*(-1.6*0.6*Math.sin(S.t*0.6));const emf=-dph;
-      const loop=[];for(let a=0;a<=TAU+0.01;a+=0.06)loop.push([R*Math.cos(a),0,R*Math.sin(a)]);st.poly(loop,COL.hl,3);
+      const loop=[];for(let a=0;a<=TAU+0.01;a+=0.06)loop.push([R*Math.cos(a),0,R*Math.sin(a)]);for(const o of [-.09,-.03,.03,.09])st.poly(loop.map(q=>[q[0],o,q[2]]),MAT.cobre,6,null,null,1);
       // imán
-      const mz=[0,zm,0];st.line([0,zm-0.35,0],[0,zm+0.35,0],COL.re,10);st.text([0.18,zm+0.35,0],'N',COL.ink);st.text([0.18,zm-0.35,0],'S',COL.ink);
+      st.box(-.16,zm,-.16,.16,zm+.45,.16,COL.re);st.box(-.16,zm-.45,-.16,.16,zm,.16,MAT.acero,{metal:1});st.text([0.34,zm+0.3,0],'N',COL.ink);st.text([0.34,zm-0.3,0],'S',COL.ink);const Aesp=PI*.05*.05,PhiM=S.B0*Aesp,w0=TAU*S.fr,emfV=S.N*PhiM*emf/.6*w0;
       for(let ph2=0;ph2<TAU;ph2+=TAU/6)for(const L of [0.6,1.1]){const q=[];for(let th=0.08;th<PI-0.08;th+=0.04){const r=L*Math.sin(th)**2;q.push([r*Math.sin(th)*Math.cos(ph2),zm+r*Math.cos(th),r*Math.sin(th)*Math.sin(ph2)]);}st.poly(q,alpha(COL.im,.4),1.1);}
       // E inducido tangente a la espira
       const sgn=Math.sign(emf),mag=Math.min(1,Math.abs(emf)*0.9);for(let a=0;a<TAU;a+=TAU/12){const p0=[R*Math.cos(a),0,R*Math.sin(a)],tg=[-Math.sin(a),0,Math.cos(a)];arrow3(st,p0,v3.add(p0,v3.mul(tg,sgn*0.45*mag+0.0001)),COL.re,2,7);}
       pt.o.title='Φ_B(t) (naranja) y f.e.m. = −dΦ/dt (azul)';pt.begin();const a=[],b=[];for(let u=0;u<=4*PI;u+=0.02){const t=u/0.6,z=1.6*Math.cos(u);a.push([u,flux(z)]);const dz=-1.6*Math.sin(u)*0.6;b.push([u,3*z*Math.pow(1+z*z,-2.5)*dz*0.9]);}
       pt.curve(a,COL.im,2);pt.curve(b,COL.re,2);pt.vline((S.t*0.6)%(4*PI),COL.ink,[4,3]);
       pill.set(Math.abs(emf)>0.05?'ok':'info',Math.abs(emf)>0.05?'El flujo cambia: aparece f.e.m. inducida':'Flujo casi constante: f.e.m. casi nula');
-      rd.set(`Φ<sub>B</sub> = <span>${ph.toFixed(3)}</span> (normalizado)<br>f.e.m. = −dΦ/dt = <span class="h">${(emf*0.9).toFixed(3)}</span><br>la corriente inducida se opone a la variación (Lenz)`);
-      ft.set(TX`\oint_C\vec E\cdot d\vec l=-\frac{d}{dt}\int_S\vec B\cdot d\vec s\quad\Longleftrightarrow\quad\nabla\times\vec E=-\frac{\partial\vec B}{\partial t}`,TX`\mathcal{E}=-\frac{d\Phi_B}{dt}=${tnz(emf*0.9,3)}`);
+      rd.set(`bobina de <span>${S.N}</span> espiras y 5 cm de radio<br>flujo por espira Φ = <span>${fu(PhiM*ph,'Wb',2)}</span><br>f.e.m. = −N dΦ/dt = <span class="h">${Math.abs(emfV)<1e-4?'0 V':(emfV<0?'−':'')+fu(Math.abs(emfV),'V',2)}</span><br>la corriente inducida se opone a la variación (Lenz)`);
+      ft.set(TX`\oint_C\vec E\cdot d\vec l=-\frac{d}{dt}\int_S\vec B\cdot d\vec s\quad\Longleftrightarrow\quad\nabla\times\vec E=-\frac{\partial\vec B}{\partial t}`,TX`\mathcal{E}=-N\frac{d\Phi_B}{dt}=${tnz(emfV,2)}\ \text{V}`);
     }else{
       const I=Math.cos(S.t),q=Math.sin(S.t),gap=0.35;
-      st.line([0,-2.2,0],[0,-gap,0],COL.hl,4);st.line([0,gap,0],[0,2.2,0],COL.hl,4);
-      const plate=(y)=>{const c=[];for(let a=0;a<=TAU+0.01;a+=0.15)c.push([0.55*Math.cos(a),y,0.55*Math.sin(a)]);st.poly(c,COL.ink,2,null,alpha(COL.ink,.08));};plate(-gap);plate(gap);
+      st.tube([0,-1.65,0],[0,-gap-.05,0],.055,MAT.cobre,{metal:1});st.tube([0,gap+.05,0],[0,2.1,0],.055,MAT.cobre,{metal:1});
+      const plate=y=>st.tube([0,y-.03,0],[0,y+.03,0],.6,MAT.acero,{metal:1,n:44});plate(-gap);plate(gap);
       // corriente en el hilo
-      for(const y of [-1.6,1.2]){arrow3(st,[0,y,0],[0,y+0.5*I+0.0001,0],COL.hl,3,9);}
+      for(const y of [-1.6,1.2]){arrow3(st,[.16,y,0],[.16,y+0.5*I+0.0001,0],COL.hl,3,9);}
       // E entre placas (desplazamiento)
       for(let a=0;a<TAU;a+=TAU/6)for(const rr of [0.18,0.4]){const x0=rr*Math.cos(a),z0=rr*Math.sin(a);arrow3(st,[x0,-gap*0.8*Math.sign(q||1),z0],[x0,gap*0.8*Math.sign(q||1)*Math.min(1,Math.abs(q)+0.05),z0],alpha(COL.re,.4+0.5*Math.abs(q)),1.4,5);}
       // anillos de H (también en el hueco)
@@ -494,8 +474,8 @@ mount({stage,panel}){
         for(let a=0;a<TAU;a+=TAU/6){const p0=[rr*Math.cos(a),y,rr*Math.sin(a)],tg=[-Math.sin(a),0,Math.cos(a)];arrow3(st,p0,v3.add(p0,v3.mul(tg,0.32*I/rr+0.0001)),COL.im,1.6,6);}}
       pt.o.title='I(t) de conducción (turquesa) y ε₀ dΦ_E/dt en el hueco (azul, discontinua)';pt.begin();const a=[],b=[];for(let u=0;u<=4*PI;u+=0.02){a.push([u,Math.cos(u)]);b.push([u,Math.cos(u)]);}pt.curve(a,COL.hl,2.4);pt.curve(b,COL.re,1.6,[6,4]);pt.vline(S.t%(4*PI),COL.ink,[4,3]);
       pill.set('ok','En el hueco: corriente de desplazamiento = corriente del hilo');
-      rd.set(`I(t) = <span>${I.toFixed(3)}</span> · I₀<br>∮H·dl = I (hilo) = ε₀ dΦ<sub>E</sub>/dt (hueco)<br>H en el anillo ∝ I/(2πr): radio <span>${S.r.toFixed(2)}</span>`);
-      ft.set(TX`\oint_C\vec H\cdot d\vec l=\int_S\left(\vec J+\frac{\partial\vec D}{\partial t}\right)\cdot d\vec s\quad\Longleftrightarrow\quad\nabla\times\vec H=\vec J+\frac{\partial\vec D}{\partial t}`,TX`H_\phi=\frac{I(t)}{2\pi r}=\frac{${tnz(I,2)}\,I_0}{2\pi\cdot${tnz(S.r,2)}}`);
+      const Hr=S.I*I/(TAU*S.r*.05);rd.set(`I(t) = <span>${fx(S.I*I,2)} A</span><br>radio del anillo r = <span>${(S.r*5).toFixed(1)} cm</span><br>H = I/2πr = <span class="h">${fx(Hr,2)} A/m</span> · B = <span>${fu(Math.abs(Hr)*MU0,'T',2)}</span><br>en el hueco no hay carga en movimiento, pero ε₀ dΦ<sub>E</sub>/dt vale lo mismo que I`);
+      ft.set(TX`\oint_C\vec H\cdot d\vec l=\int_S\left(\vec J+\frac{\partial\vec D}{\partial t}\right)\cdot d\vec s\quad\Longleftrightarrow\quad\nabla\times\vec H=\vec J+\frac{\partial\vec D}{\partial t}`,TX`H_\phi=\frac{I(t)}{2\pi r}=\frac{${tnz(S.I*I,2)}}{2\pi\cdot${tnz(S.r*.05,3)}}\ \text{A/m}`);
     }
   }};
 }});
@@ -581,7 +561,8 @@ mount({stage,panel}){
     const [nm,er,td]=DIEL[S.mat];const chi=er-1;const Eac=pl.playing?S.E*Math.cos(S.t):S.E;
     st.begin(dt);
     // placas
-    for(const x0 of [-1.75,1.75]){const q=[[x0,-1.05,-0.85],[x0,1.05,-0.85],[x0,1.05,0.85],[x0,-1.05,0.85]];st.poly([...q,q[0]],COL.hl,2,null,alpha(COL.hl,.07));
+    st.box(-1.5,-1,-.8,1.5,1,.8,[MAT.ptfe,MAT.vidrio,MAT.alumina,MAT.alumina,MAT.grafito,MAT.agua][S.mat],{a:.14,edge:alpha(COL.ink,.18)});
+    for(const x0 of [-1.75,1.75]){st.box(x0-.05,-1.05,-.85,x0+.05,1.05,.85,MAT.cobre,{metal:1,a:x0<0?.42:1});
       for(let y=-0.8;y<=0.81;y+=0.4)st.text([x0+(x0<0?-0.12:0.12),y,0],(x0<0)===(Eac>=0)?'+':'−',(x0<0)===(Eac>=0)?COL.re:COL.im);}
     // flechas del campo externo
     for(let y=-0.9;y<=0.91;y+=0.6)for(let z=-0.6;z<=0.61;z+=0.6)arrow3(st,[-1.65,y,z],[-1.65+0.35*Eac*2+0.0001,y,z],alpha(COL.re,.35),1.2,6);
@@ -590,9 +571,9 @@ mount({stage,panel}){
     for(const m of M){let d,len;
       if(S.pol==='polar'){const tgt=[Math.sign(Eac||1),0,0];const k=Math.min(1,Lg*1.25);d=v3.unit(v3.add(v3.mul(m.d,1-k),v3.mul(tgt,k)));len=0.17;}
       else{d=[Math.sign(Eac||1),0,0];len=0.02+0.2*Math.abs(Eac);}
-      const pp=v3.add(m.p,v3.mul(d,len)),pn=v3.sub(m.p,v3.mul(d,len));st.line(pn,pp,alpha(COL.ink,.4),1.4);st.dot(pp,4.2,COL.re);st.dot(pn,4.2,COL.im);}
+      const pp=v3.add(m.p,v3.mul(d,len)),pn=v3.sub(m.p,v3.mul(d,len));st.line(pn,pp,MAT.acero,3.4);st.dot(pp,7,COL.re);st.dot(pn,7,COL.im);}
     // gráfica temporal con desfase δ
-    const del=Math.atan(td)*(S.ex?50:1);pt.begin();const e=[],dd=[];for(let u=0;u<=4*PI;u+=0.02){e.push([u,Math.cos(u)]);dd.push([u,Math.cos(u-del)]);}pt.curve(e,COL.re,2);pt.curve(dd,COL.im,2,[6,4]);if(pl.playing)pt.vline(S.t%(4*PI),COL.ink,[4,3]);
+    const del=Math.atan(td)*(S.ex?50:1);pt.begin();const e=[],dd=[];for(let u=0;u<=4*PI;u+=0.02){e.push([u,Math.cos(u)]);dd.push([u,Math.cos(u-del)]);}pt.curve(e,alpha(COL.re,.45),6);pt.curve(dd,COL.im,2);if(pl.playing)pt.vline(S.t%(4*PI),COL.ink,[4,3]);
     const P=chi*Math.abs(S.E);
     rd.set(`material: <span>${nm}</span><br>ε<sub>r</sub> = <span class="h">${er}</span> · χ<sub>e</sub> = ε<sub>r</sub> − 1 = <span>${fx(chi,2)}</span><br>tan δ = <span>${td}</span> → δ = <span>${(Math.atan(td)*180/PI).toFixed(3)}°</span><br>polarización media ${S.pol==='polar'?'⟨cos θ⟩ ≈ <span>'+Lg.toFixed(2)+'</span>':'inducida ∝ E'}`);
     ft.set(TX`\vec P=\varepsilon_0\chi_e\vec E=\varepsilon_0(${tnz(chi,2)})\vec E,\qquad \vec D=\varepsilon_0\varepsilon_r\vec E=${tnz(er,2)}\,\varepsilon_0\vec E`,TX`\varepsilon=\varepsilon_0\,${tnz(er,2)}\,(1-j\,${td}),\qquad Q=\frac{1}{\tan\delta}=${tnz(1/td,0)}`);
@@ -627,14 +608,15 @@ mount({stage,panel}){
   sec=Sec(panel,'Medios');
   const s1=Slider(sec,{label:'ε₁ o μ₁ (relativa)',min:1,max:10,step:0.1,value:S.e1,fmt:v=>v.toFixed(1),on:v=>S.e1=v});
   const s2=Slider(sec,{label:'ε₂ o μ₂ (relativa)',min:1,max:10,step:0.1,value:S.e2,fmt:v=>v.toFixed(1),on:v=>S.e2=v});
+  const sMe=Btns(sec,[['Aire → vidrio (4.8)',()=>{S.e1=1;S.e2=4.8;s1.set(1);s2.set(4.8);}],['Aire → alúmina (9.8)',()=>{S.e1=1;S.e2=9.8;s1.set(1);s2.set(9.8);}],['Teflón → aire',()=>{S.e1=2.1;S.e2=1;s1.set(2.1);s2.set(1);}]]);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--re','campo en el medio 1'],['--im','campo en el medio 2'],['--hl','ρₛ o Jₛ']]);
-  function vis(){const c=S.m.startsWith('cond');s1.show(!c);s2.show(!c);}vis();
+  function vis(){const c=S.m.startsWith('cond');s1.show(!c);s2.show(!c);sMe.hidden=c||S.m==='mag';}vis();
   return {frame(dt){
     st.begin(dt);const cond=S.m.startsWith('cond');
     // plano de separación x = 0 (normal n = +x, del medio 1 al 2)
-    const pl=[[0,-1.3,-1.3],[0,1.3,-1.3],[0,1.3,1.3],[0,-1.3,1.3]];st.poly([...pl,pl[0]],alpha(COL.ink,.5),1.4,null,alpha(cond?COL.mu:COL.hl,cond?.22:.08));
-    if(cond)for(let x=0.05;x<=1.5;x+=0.18)st.line([x,-1.3,-1.3],[x,-1.3,1.3],alpha(COL.mu,.25),1);
-    st.text([-1.2,1.15,0],'medio 1',COL.ink);st.text([1.2,1.15,0],cond?'conductor perfecto':'medio 2',COL.ink);arrow3(st,[0,0,0],[0.55,0,0],alpha(COL.ink,.7),1.4,7);st.text([0.68,0.08,0],'n̂',COL.ink);
+    const pl=[[0,-1.3,-1.3],[0,1.3,-1.3],[0,1.3,1.3],[0,-1.3,1.3]];const c1=mixc(rgba(COL.bg),rgba(COL.re),.10+.03*S.e1),c2=mixc(rgba(COL.bg),rgba(S.m==='mag'?COL.im:COL.hl),.12+.05*S.e2);
+    st.box(-1.7,-1.15,-1,0,1.15,1,cond?rgba(MAT.vidrio):c1,{a:cond?.08:.2,edge:alpha(COL.ink,.2)});if(cond)st.box(0,-1.15,-1,.9,1.15,1,MAT.acero,{metal:1});else st.box(0,-1.15,-1,1.7,1.15,1,c2,{a:.32,edge:alpha(COL.ink,.2)});
+    st.text([-1,1.36,0],cond?'aire':'medio 1',COL.ink);st.text([cond?.5:1,1.36,0],cond?'conductor perfecto':'medio 2',COL.ink);arrow3(st,[0,0,0],[0.55,0,0],alpha(COL.ink,.7),1.4,7);st.text([0.68,0.08,0],'n̂',COL.ink);
     const th=S.th*PI/180,F=S.F;
     // campo 1 apunta hacia la superficie desde el medio 1: componentes normal (x) y tangencial (y)
     const n1=F*Math.cos(th),t1=F*Math.sin(th);let n2,t2,txt,ok;
@@ -643,8 +625,8 @@ mount({stage,panel}){
     let E1=[n1,t1,0];if(S.m==='condE')E1=[n1,0,0];if(S.m==='condH')E1=[0,t1,0];
     const o1=v3.sub([0,0,0],E1);arrow3(st,o1,[0,0,0],COL.re,3,10);st.line(o1,[o1[0],0,0],alpha(COL.re,.4),1,[4,3]);st.line([o1[0],0,0],[0,0,0],alpha(COL.re,.4),1,[4,3]);
     if(!cond){arrow3(st,[0,0,0],[n2,t2,0],COL.im,3,10);st.line([n2,0,0],[n2,t2,0],alpha(COL.im,.4),1,[4,3]);}
-    if(S.m==='condE'){for(let y=-1;y<=1.01;y+=0.5)for(let z=-1;z<=1.01;z+=0.5)st.text([0.02,y,z],'+',COL.hl);}
-    if(S.m==='condH'){for(let y=-0.8;y<=0.81;y+=0.8)arrow3(st,[0.02,y-0.0,-0.9],[0.02,y,0.9],COL.hl,2.2,9);st.text([0.1,0,1.05],'Jₛ',COL.ink);}
+    if(S.m==='condE'){for(let y=-1;y<=1.01;y+=0.5)for(let z=-1;z<=1.01;z+=0.5)st.dot([-0.05,y*.95,z*.85],6,COL.hl);}
+    if(S.m==='condH'){for(let y=-0.8;y<=0.81;y+=0.8)arrow3(st,[-0.05,y,-0.85],[-0.05,y,0.85],COL.hl,3,10);st.text([-.1,0.95,-.7],'Jₛ',COL.ink);}
     const th2=Math.atan2(t2,n2)*180/PI;
     if(S.m==='diel'){pill.set('ok','Eₜ continua · Dₙ continua → Eₙ₂ = (ε₁/ε₂)Eₙ₁');rd.set(`E<sub>t1</sub> = E<sub>t2</sub> = <span>${t1.toFixed(3)}</span><br>E<sub>n1</sub> = <span>${n1.toFixed(3)}</span> → E<sub>n2</sub> = <span class="h">${n2.toFixed(3)}</span><br>θ₂ = <span>${th2.toFixed(1)}°</span> (tan θ₂ / tan θ₁ = ε₂/ε₁ = ${(S.e2/S.e1).toFixed(2)})`);
       ft.set(TX`\hat n\times\vec E_2=\hat n\times\vec E_1,\qquad \hat n\cdot\varepsilon_2\vec E_2=\hat n\cdot\varepsilon_1\vec E_1`,TX`E_{n2}=\frac{\varepsilon_1}{\varepsilon_2}E_{n1}=\frac{${tnz(S.e1,1)}}{${tnz(S.e2,1)}}\cdot${tnz(n1,3)}=${tnz(n2,3)},\qquad \theta_2=${tnz(th2,1)}^\circ`);}
@@ -672,16 +654,22 @@ theory:TX`<p>En una región homogénea, isótropa, lineal y sin cargas, las ecua
 <p>\(\vec E\), \(\vec H\) y \(\hat k\) son perpendiculares entre sí: es una onda <b>TEM</b> (transversal eléctrica y magnética). <b>Ejemplo 1</b>: a 1 GHz con \(\varepsilon_r=9\), \(\mu_r=4\): \(v_p=c/6=0.5\cdot10^8\) m/s, \(\lambda=5\) cm y \(\eta=\eta_0\sqrt{4/9}=251.3\ \Omega\). <b>Ejemplo 2</b>: a 600 MHz en el vacío, \(\lambda=0.5\) m y \(k_0=4\pi\) rad/m.</p>`,
 observe:['E y H están en fase y oscilan en planos perpendiculares; los dos son perpendiculares a la dirección de avance.','Al aumentar εr o μr la onda se comprime: más longitudes de onda caben en el mismo tramo y la cresta avanza más despacio.','Con la onda regresiva el sentido de H se invierte respecto a E: la tríada sigue siendo a derechas pero con k hacia −z.'],
 mount({stage,panel}){
-  const S={f:1e9,er:1,mr:1,E0:1,dir:1,t:0,showH:true};
+  const S={f:1e9,er:1,mr:1,E0:1,dir:1,t:0,showH:true,L:3,fr:true};
   const st=new Stage3D(stage,{scale:0.95,views:{'3d':['3D',-0.62,-0.32,1],ex:['Plano xz (E)',0,0,0],top:['Plano yz (H)',0,-PI/2,0]},label:'Onda plana TEM'});
   const pz=new Plot2D(stage,{height:'170px',x:[0,3],y:[-1.2,1.2],xt:'num',xl:'z / λ₀',title:'E(z,t) (azul) y η·H(z,t) (naranja) a lo largo de z: en fase'});
   const ft=FTCard(stage,'Onda plana');
   let sec=Sec(panel,'Onda');
   const sf=Slider(sec,{label:'Frecuencia',min:6,max:11,step:0.01,value:Math.log10(S.f),fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
-  const se=Slider(sec,{label:'εr',min:1,max:16,step:0.1,value:S.er,fmt:v=>v.toFixed(1),on:v=>S.er=v});
+  Slider(sec,{label:'Amplitud E₀',min:-3,max:4,step:0.01,value:0,fmt:v=>fu(10**v,'V/m'),on:v=>S.E0=10**v});
+  const sL=Slider(sec,{label:'Tramo visible (en λ₀)',min:0.5,max:4,step:0.1,value:3,fmt:v=>v.toFixed(1)+' λ₀',on:v=>S.L=v});
+  sec=Sec(panel,'Medio');
+  const se=Slider(sec,{label:'εr',min:1,max:81,step:0.1,value:S.er,fmt:v=>v.toFixed(1),on:v=>S.er=v});
+  const mt=(e,m=1)=>()=>{S.er=e;S.mr=m;se.set(e);sm.set(m);};
   const sm=Slider(sec,{label:'μr',min:1,max:8,step:0.1,value:S.mr,fmt:v=>v.toFixed(1),on:v=>S.mr=v});
+  Btns(sec,[['Vacío',mt(1)],['Teflón 2.1',mt(2.1)],['FR-4 4.4',mt(4.4)],['Vidrio 4.8',mt(4.8)],['Agua 77',mt(77)]]);
+  sec=Sec(panel,'Representación');
   const sd=Seg(sec,{opts:[['1','progresiva (+z)'],['-1','regresiva (−z)']],value:'1',on:v=>S.dir=+v});
-  Check(sec,' Mostrar H',true,v=>S.showH=v);
+  Check(sec,' Campo magnético H',true,v=>S.showH=v);Check(sec,' Frentes de onda',true,v=>S.fr=v);
   sec=Sec(panel,'Ejemplos de los apuntes');
   Btns(sec,[['Ejemplo 1 (1 GHz, εr 9, μr 4)',()=>{S.f=1e9;S.er=9;S.mr=4;sf.set(9);se.set(9);sm.set(4);}],['Ejemplo 2 (600 MHz, vacío)',()=>{S.f=6e8;S.er=1;S.mr=1;sf.set(Math.log10(6e8));se.set(1);sm.set(1);}]]);
   const pl=Player(sec,{label:'▶ Propagar'});pl.set(true);
@@ -689,20 +677,22 @@ mount({stage,panel}){
   return {frame(dt){
     if(pl.playing)S.t+=dt*TAU*0.45;
     const n=Math.sqrt(S.er*S.mr),lam0=C0/S.f,lam=lam0/n,vp=C0/n,eta=ETA0*Math.sqrt(S.mr/S.er),k=TAU/lam;
-    st.begin(dt);const L=3,X=u=>-2.4+4.8*u/L;// u = z/λ0 en [0,3]
+    pz.o.x=[0,S.L];st.begin(dt);const L=S.L,X=u=>-2.4+4.8*u/L;// u = z/λ0
+    if(n>1.01)st.box(-2.4,-1.15,-.95,2.4,1.15,.95,mixc(rgba(COL.bg),rgba(MAT.agua),Math.min(.9,.15+n/9)),{a:.13,edge:alpha(COL.ink,.18)});
     // ejes: mundo x = z física, y = x física (E), z = y física (H)
     arrow3(st,[-2.6,0,0],[2.75,0,0],alpha(COL.ink,.6),1.3,8);st.text([2.92,0,0],'z',COL.ink);arrow3(st,[-2.4,0,0],[-2.4,1.25,0],alpha(COL.ink,.45),1,6);st.text([-2.4,1.38,0],'x',COL.ink);arrow3(st,[-2.4,0,0],[-2.4,0,1.15],alpha(COL.ink,.45),1,6);st.text([-2.4,0,1.3],'y',COL.ink);
-    const pe=[],ph=[],N=150;
-    for(let i=0;i<=N;i++){const u=L*i/N,ph0=S.t-S.dir*TAU*u*n;const e=S.E0*Math.cos(ph0)*0.95,hv=S.dir*Math.cos(ph0)*0.75;pe.push([X(u),e,0]);ph.push([X(u),0,hv]);
-      if(i%3===0){st.line([X(u),0,0],[X(u),e,0],alpha(COL.re,.55),1.2);if(S.showH)st.line([X(u),0,0],[X(u),0,hv],alpha(COL.im,.45),1.1);}}
-    st.poly(pe,COL.re,2.4);if(S.showH)st.poly(ph,COL.im,2.1);
+    const pe=[],ph=[],bs=[],N=Math.round(clamp(26*L*n,120,620));const vs=Math.max(4,Math.round(N/34));
+    for(let i=0;i<=N;i++){const u=L*i/N,ph0=S.t-S.dir*TAU*u*n;const e=Math.cos(ph0)*0.95,hv=S.dir*Math.cos(ph0)*0.75;pe.push([X(u),e,0]);ph.push([X(u),0,hv]);bs.push([X(u),0,0]);
+      if(i%vs===0){if(Math.abs(e)>.08)st.arrow([X(u),0,0],[X(u),e,0],alpha(COL.re,.75),1.5,7);if(S.showH&&Math.abs(hv)>.08)st.arrow([X(u),0,0],[X(u),0,hv],alpha(COL.im,.7),1.4,6);}}
+    wave3(st,pe,bs,COL.re,3,.16);if(S.showH)wave3(st,ph,bs,COL.im,2.7,.16);
+    if(S.fr&&n*L<9)for(let m=-1;m<=n*L+1;m++){let u=(m+S.dir*S.t/TAU)/n;u=((u%((Math.ceil(n*L)+1)/n))+(Math.ceil(n*L)+1)/n)%((Math.ceil(n*L)+1)/n);if(u>L)continue;const x=X(u);st.quad([x,-1,-.85],[x,1,-.85],[x,1,.85],[x,-1,.85],COL.hl,{a:.07,flat:true},[1,0,0]);}
     // tríada en el origen visible
     const o=[S.dir>0?2.1:-2.1,0,0];const e0=Math.cos(S.t-S.dir*TAU*n*(S.dir>0?L*(2.1+2.4)/4.8:L*(-2.1+2.4)/4.8));
     arrow3(st,o,v3.add(o,[S.dir*0.6,0,0]),COL.hl,3,10);st.text(v3.add(o,[S.dir*0.75,0.1,0]),'k',COL.ink);
     // marca de una cresta (punto de fase constante)
-    let uc=((S.t/(TAU*n))%(1/n)+1/n)%(1/n);if(S.dir<0)uc=L-uc;st.dot([X(uc),S.E0*0.95,0],6,COL.hl);
-    pz.begin();const a=[],b=[];for(let u=0;u<=L;u+=0.005){const ph0=S.t-S.dir*TAU*u*n;a.push([u,Math.cos(ph0)]);b.push([u,S.dir*Math.cos(ph0)]);}pz.curve(a,COL.re,2.2);pz.curve(b,COL.im,1.6,[6,4]);for(let m=1;m*1/n<=L;m++)pz.vline(m/n,alpha(COL.mu,.4),[3,3]);
-    rd.set(`n = √(εr μr) = <span>${n.toFixed(3)}</span><br>v<sub>p</sub> = c/n = <span class="h">${fsci(vp,3)} m/s</span><br>λ = <span class="h">${fu(lam,'m')}</span> (λ₀ = ${fu(lam0,'m')})<br>k = <span>${fsci(k,3)} rad/m</span> · η = <span class="h">${eta.toFixed(1)} Ω</span>`);
+    let uc=((S.t/(TAU*n))%(1/n)+1/n)%(1/n);if(S.dir<0)uc=L-uc;if(uc<=L)st.dot([X(uc),0.95,0],8,COL.hl);
+    pz.begin();const a=[],b=[];for(let u=0;u<=L;u+=0.005){const ph0=S.t-S.dir*TAU*u*n;a.push([u,Math.cos(ph0)]);b.push([u,S.dir*Math.cos(ph0)]);}pz.curve(a,alpha(COL.re,.45),6);pz.curve(b,COL.im,2);for(let m=1;m*1/n<=L;m++)pz.vline(m/n,alpha(COL.mu,.4),[3,3]);
+    rd.set(`n = √(εr μr) = <span>${n.toFixed(3)}</span><br>v<sub>p</sub> = c/n = <span class="h">${fsci(vp,3)} m/s</span><br>λ = <span class="h">${fu(lam,'m')}</span> (λ₀ = ${fu(lam0,'m')})<br>k = <span>${fsci(k,3)} rad/m</span> · η = <span class="h">${eta.toFixed(1)} Ω</span><br>H₀ = E₀/η = <span>${fu(S.E0/eta,'A/m')}</span> · densidad de potencia = <span>${fu(S.E0**2/(2*eta),'W/m²')}</span>`);
     ft.set(TX`\vec E(z)=\hat xE_0e^{${S.dir>0?'-':''}jkz},\quad \vec H(z)=${S.dir>0?'':'-'}\hat y\frac{E_0}{\eta}e^{${S.dir>0?'-':''}jkz}`,TX`k=\frac{2\pi f\sqrt{\varepsilon_r\mu_r}}{c}=${tsci(k,3)}\ \tfrac{\text{rad}}{\text{m}},\ \ \lambda=${tsci(lam,3)}\ \text{m},\ \ \eta=377\sqrt{\tfrac{${tnz(S.mr,1)}}{${tnz(S.er,1)}}}=${tnz(eta,1)}\ \Omega`);
   }};
 }});
@@ -779,11 +769,13 @@ mount({stage,panel}){
     const M=medio(S.f,S.er,1,S.sig,S.td),lam=TAU/M.b,al=M.a,ang=cx.arg(M.eta);
     const L=6,aN=al*lam;// atenuación por longitud de onda (Np)
     st.begin(dt);const X=u=>-2.4+4.8*u/L;
-    arrow3(st,[-2.6,0,0],[2.75,0,0],alpha(COL.ink,.6),1.3,8);st.text([2.92,0,0],'z',COL.ink);
+    axisZ(st,-2.6,2.75);const bs=[];const mc=[MAT.ptfe,MAT.vidrio,MAT.agua,MAT.agua,MAT.agua,MAT.tierra][sMat.v]||MAT.agua;
+    st.box(-2.4,-1.1,-.95,2.4,1.1,.95,mc,{a:.16,edge:alpha(COL.ink,.2)});
+    for(let i=0;i<24;i++){const u=L*i/24,q=Math.exp(-2*aN*u);if(q>.02)st.quad([X(u),-1.1,-.95],[X(u+L/24),-1.1,-.95],[X(u+L/24),-1.1,.95],[X(u),-1.1,.95],COL.re,{a:.5*q,flat:true},[0,1,0]);}
+    {const ud=1/aN;if(ud<L){const x=X(ud);st.quad([x,-1.1,-.95],[x,1.1,-.95],[x,1.1,.95],[x,-1.1,.95],COL.hl,{a:.16,flat:true},[1,0,0]);st.text([x,1.28,0],'1/α: 37 %',COL.ink);}}
     const pe=[],ph=[],en=[],en2=[],env=[];
-    for(let i=0;i<=240;i++){const u=L*i/240,amp=Math.exp(-aN*u),ph0=S.t-TAU*u;pe.push([X(u),amp*Math.cos(ph0),0]);ph.push([X(u),0,0.75*amp*Math.cos(ph0-ang)]);en.push([X(u),amp,0]);en2.push([X(u),-amp,0]);
-      if(i%4===0)st.line([X(u),0,0],[X(u),amp*Math.cos(ph0),0],alpha(COL.re,.45),1.1);}
-    st.poly(en,alpha(COL.re,.35),1,[4,3]);st.poly(en2,alpha(COL.re,.35),1,[4,3]);st.poly(pe,COL.re,2.4);st.poly(ph,COL.im,2);
+    for(let i=0;i<=240;i++){const u=L*i/240,amp=Math.exp(-aN*u),ph0=S.t-TAU*u;pe.push([X(u),amp*Math.cos(ph0),0]);ph.push([X(u),0,0.75*amp*Math.cos(ph0-ang)]);en.push([X(u),amp,0]);en2.push([X(u),-amp,0]);bs.push([X(u),0,0]);}
+    st.poly(en,alpha(COL.re,.35),1,[4,3]);st.poly(en2,alpha(COL.re,.35),1,[4,3]);wave3(st,pe,bs,COL.re,3,.2);wave3(st,ph,bs,COL.im,2.6,.16);
     pa.begin();const a=[],e1=[],e2=[];for(let u=0;u<=L;u+=0.01){const amp=Math.exp(-aN*u);a.push([u,amp*Math.cos(S.t-TAU*u)]);e1.push([u,amp]);e2.push([u,-amp]);}pa.fill(e1,alpha(COL.re,.06));pa.curve(e1,alpha(COL.re,.5),1.2,[4,3]);pa.curve(e2,alpha(COL.re,.5),1.2,[4,3]);pa.curve(a,COL.re,2);
     const regime=M.tl<0.1?'dieléctrico de bajas pérdidas':M.tl<10?'pérdidas intermedias':'buen conductor';
     pill.set(M.tl<0.1?'ok':M.tl<10?'info':'no','tan δ total = '+fsci(M.tl,3)+' → '+regime);
@@ -794,7 +786,7 @@ mount({stage,panel}){
 
 // ---------- conductor y efecto pelicular
 const METALS=[['Cobre',5.7e7,'--re'],['Oro',4.1e7,'--hl'],['Aluminio',3.5e7,'--im'],['Grafito',3e4,'--c3'],['Agua de mar',4,'--mu']];
-mod({id:'pelicular',tema:1,sec:'§8',title:'Conductores de conductividad finita: efecto pelicular',is3d:false,
+mod({id:'pelicular',tema:1,sec:'§8',title:'Conductores de conductividad finita: efecto pelicular',is3d:true,
 short:'En un buen conductor la onda muere en unas pocas micras: profundidad de penetración δ, decaimiento del campo y la corriente agolpada en la superficie de un hilo.',
 theory:TX`<p>El conductor perfecto no existe: los reales tienen conductividad alta pero finita. En un <b>buen conductor</b> la corriente de conducción domina sobre la de desplazamiento, \(\sigma\gg\omega\varepsilon\), y la constante de fase compleja se simplifica con \(\sqrt{-j}=e^{-j\pi/4}=(1-j)/\sqrt2\):</p>
 <div class="eq">\[ \tilde\beta=\omega\sqrt{\mu\varepsilon}\sqrt{1-j\frac{\sigma}{\omega\varepsilon}}\approx\omega\sqrt{\mu\varepsilon}\sqrt{-j\frac{\sigma}{\omega\varepsilon}}=(1-j)\sqrt{\frac{\omega\mu\sigma}{2}} \]</div>
@@ -803,32 +795,37 @@ theory:TX`<p>El conductor perfecto no existe: los reales tienen conductividad al
 <p>Consecuencias: basta una capa fina de buen conductor para que una pieza se comporte como tal a alta frecuencia (no hace falta que todo el bloque sea de metal de calidad), y por la misma razón la capa de óxido del cobre degrada sus prestaciones frente al oro aunque el cobre conduzca mejor. En el límite \(\sigma\to\infty\), \(\delta\to0\): la onda no penetra nada y se recupera el conductor perfecto.</p>`,
 observe:['Cobre: δ ≈ 66 µm a 1 MHz y ≈ 0.66 µm a 10 GHz; por cada factor 100 de frecuencia, δ se divide por 10.','En el hilo, a baja frecuencia la corriente es uniforme; cuando δ es mucho menor que el radio solo trabaja una corona exterior.','La fase del campo también gira dentro del conductor: avanza un radián por cada δ.'],
 mount({stage,panel}){
-  const S={lf:6,met:0,a:1,t:0};
-  const pd=new Plot2D(stage,{height:'220px',x:[1,12],y:[-9,2],xt:'num',xl:'log₁₀ f (Hz)',title:'Profundidad de penetración log₁₀ δ (m)'});
+  const S={lf:6,met:0,a:1,t:0,I:1,l:1};
+  const st=new Stage3D(stage,{height:'min(46vh,380px)',scale:1.05,views:{'3d':['3D',-0.85,-0.3,1],front:['Sección',-PI/2,0,0]},label:'Corriente en un hilo'});
+  const pd=new Plot2D(stage,{height:'220px',x:[1,12],y:[-9,2],xt:'num',xl:'log₁₀ f (Hz)',ydec:'m',title:'Profundidad de penetración δ'});
   const pe=new Plot2D(stage,{height:'170px',x:[0,5],y:[-1.1,1.1],xt:'num',xl:'z / δ',title:'Campo dentro del conductor: e^{−z/δ} cos(ωt − z/δ)'});
-  const pr=new Plot2D(stage,{height:'240px',x:[-1.2,1.2],y:[-1.2,1.2],xt:'num',xl:'',title:'Sección de un hilo de 1 mm de radio: densidad de corriente',equal:true});pr.wrap.style.maxWidth='420px';pr.wrap.style.margin='0 auto 12px';
   const ft=FTCard(stage,'Efecto pelicular');
   let sec=Sec(panel,'Material y frecuencia');
   Seg(sec,{opts:METALS.map((m,i)=>[String(i),m[0]]),value:'0',on:v=>S.met=+v});
   const sf=Slider(sec,{label:'Frecuencia',min:1,max:12,step:0.01,value:S.lf,fmt:v=>fu(10**v,'Hz'),on:v=>S.lf=v});
   Btns(sec,[['50 Hz',()=>{S.lf=Math.log10(50);sf.set(S.lf);}],['1 MHz',()=>{S.lf=6;sf.set(6);}],['10 GHz',()=>{S.lf=10;sf.set(10);}]]);
+  sec=Sec(panel,'Hilo');
+  Slider(sec,{label:'Radio del hilo',min:0.05,max:10,step:0.01,value:1,fmt:v=>v.toFixed(2)+' mm',on:v=>S.a=v});
+  Slider(sec,{label:'Longitud',min:0.1,max:100,step:0.1,value:1,fmt:v=>v.toFixed(1)+' m',on:v=>S.l=v});
   const pl=Player(sec,{label:'▶ Animar'});pl.set(true);
   const rd=Read(sec);
-  const off=document.createElement('canvas');off.width=off.height=120;const octx=off.getContext('2d');
   return {frame(dt){
     if(pl.playing)S.t+=dt*TAU*0.4;
     const f=10**S.lf,[nm,sig]=METALS[S.met],d=Math.sqrt(2/(TAU*f*MU0*sig)),Rs=1/(sig*d);
-    pd.begin();for(const [n,s,c] of METALS){const q=[];for(let lf=1;lf<=12;lf+=0.05)q.push([lf,Math.log10(Math.sqrt(2/(TAU*10**lf*MU0*s)))]);const col=getComputedStyle(document.documentElement).getPropertyValue(c).trim();pd.curve(q,n===nm?col:alpha(col,.45),n===nm?2.6:1.3);pd.label(11.95,Math.log10(Math.sqrt(2/(TAU*1e12*MU0*s)))+0.35,n,alpha(COL.ink,.7),'right');}
-    pd.vline(S.lf,COL.ink,[4,3]);pd.dot(S.lf,Math.log10(d),COL.ink,5);pd.hline(-3,alpha(COL.mu,.6),[2,3]);pd.label(1.1,-2.7,'1 mm (radio del hilo)',COL.mu);
+    pd.begin();for(const [n,s,c] of METALS){const q=[];for(let lf=1;lf<=12;lf+=0.05)q.push([lf,Math.log10(Math.sqrt(2/(TAU*10**lf*MU0*s)))]);const col=getComputedStyle(document.documentElement).getPropertyValue(c).trim();pd.curve(q,n===nm?col:alpha(col,.45),n===nm?2.6:1.3);if(n===nm||s<1e5)pd.label(11.95,Math.log10(Math.sqrt(2/(TAU*1e12*MU0*s)))+(n===nm&&s>1e5?-.45:.45),n,n===nm?COL.ink:alpha(COL.ink,.6),'right');}
+    pd.vline(S.lf,COL.ink,[4,3]);pd.dot(S.lf,Math.log10(d),COL.ink,5);pd.hline(Math.log10(S.a*1e-3),alpha(COL.mu,.6),[2,3]);pd.label(1.1,Math.log10(S.a*1e-3)+.35,'radio del hilo',COL.mu);
     pe.begin();const a=[],e1=[],e2=[];for(let u=0;u<=5;u+=0.01){const A=Math.exp(-u);a.push([u,A*Math.cos(S.t-u)]);e1.push([u,A]);e2.push([u,-A]);}pe.fill(e1,alpha(COL.re,.07));pe.curve(e1,alpha(COL.re,.5),1.2,[4,3]);pe.curve(e2,alpha(COL.re,.5),1.2,[4,3]);pe.curve(a,COL.re,2.2);pe.vline(1,alpha(COL.ink,.6),[3,3]);pe.label(1.05,0.9,'z = δ: 37 %',COL.ink);
     // corriente en un hilo de radio 1 mm: J ∝ e^{-(a-r)/δ}
-    const R=1e-3,img=octx.createImageData(120,120),col=COL.acc||COL.re;const rgb=(()=>{const c=col.startsWith('#')?col:'#0071e3';const n=parseInt(c.slice(1),16);return [n>>16&255,n>>8&255,n&255];})();
-    for(let i=0;i<120;i++)for(let j=0;j<120;j++){const x=(i-59.5)/59.5,y=(j-59.5)/59.5,r=Math.hypot(x,y),k=(j*120+i)*4;if(r>1){img.data[k+3]=0;continue;}const J=Math.exp(-(1-r)*R/d);img.data[k]=rgb[0];img.data[k+1]=rgb[1];img.data[k+2]=rgb[2];img.data[k+3]=Math.round(20+235*J);}
-    octx.putImageData(img,0,0);pr.begin();pr.ctx.imageSmoothingEnabled=true;pr.ctx.drawImage(off,pr.X(-1),pr.Y(1),pr.X(1)-pr.X(-1),pr.Y(-1)-pr.Y(1));
-    const x=pr.ctx;x.strokeStyle=COL.ink;x.lineWidth=1.4;x.beginPath();x.arc(pr.X(0),pr.Y(0),pr.X(1)-pr.X(0),0,TAU);x.stroke();
-    if(d<R){x.setLineDash([4,3]);x.beginPath();x.arc(pr.X(0),pr.Y(0),(pr.X(1)-pr.X(0))*(1-d/R),0,TAU);x.stroke();x.setLineDash([]);}
+    const R=S.a*1e-3;
+    {st.begin(dt);const Q=.95,cm=[MAT.cobre,MAT.oro,MAT.alu,MAT.grafito,MAT.agua][S.met],A=-2.1,B=2.1,cI=Math.cos(S.t),J=r=>Math.exp(-(1-r)*R/d);
+     st.shell(A,B,0,Q,cm,{metal:S.met<3?1:.2,a0:.98*PI,a1:2.5*PI,ecol:cm});const hot=rgba(COL.re),base=mixc(rgba(COL.bg),rgba(cm),.55);
+     const col=r=>mixc(base,hot,J(r));for(const t0 of [.98*PI,.5*PI])st.surf(1,24,(u,v)=>{const r=Q*v;const g=t0>2?-.012:.012;return [[A+(B-A)*u,r*Math.sin(t0)+g*Math.cos(t0),r*Math.cos(t0)-g*Math.sin(t0)],col(v)];},{tr:false,n:[0,Math.cos(t0),-Math.sin(t0)]});
+     st.surf(44,24,(u,v)=>{const t=.98*PI+1.52*PI*u,r=Q*v;return [[A-.012,r*Math.sin(t),r*Math.cos(t)],col(v)];},{tr:false});
+     for(let i=0;i<6;i++)for(const v of [.2,.45,.7,.93]){const j=J(v)*cI,x=A+.45+i*.66;if(Math.abs(j)>.05)st.arrow([x-.24*j,Q*v,-.05],[x+.24*j,Q*v,-.05],'#ffffff',3,10);}
+     if(d<R){const q=Q*(1-d/R),c=[];for(let k=0;k<=60;k++){const t=.98*PI+1.52*PI*k/60;c.push([A-.03,q*Math.sin(t),q*Math.cos(t)]);}st.poly(c,'#ffffff',2,[4,3]);}
+     st.text([A-.1,Q+.2,0],'radio '+S.a.toFixed(2)+' mm',COL.ink);}
     const Aeff=d<R?(PI*(R*R-(R-d)**2)):PI*R*R;
-    rd.set(`δ = <span class="h">${fu(d,'m')}</span><br>resistencia superficial R<sub>s</sub> = 1/(σδ) = <span>${fsci(Rs,3)} Ω</span><br>corona útil del hilo ≈ <span>${(100*Aeff/(PI*R*R)).toFixed(1)} %</span> de la sección<br>σ ≫ ωε: ${sig/(TAU*f*EPS0)>100?'<span class="g">sí</span>':'<span class="h">no: la aproximación no vale</span>'}`);
+    rd.set(`δ = <span class="h">${fu(d,'m')}</span><br>resistencia superficial R<sub>s</sub> = 1/(σδ) = <span>${fsci(Rs,3)} Ω</span><br>corona útil del hilo ≈ <span>${(100*Aeff/(PI*R*R)).toFixed(1)} %</span> de la sección<br>resistencia del hilo: en continua <span>${fu(S.l/(sig*PI*R*R),'Ω')}</span>, a ${fu(f,'Hz')} <span class="h">${fu(S.l/(sig*Aeff),'Ω')}</span><br>σ ≫ ωε: ${sig/(TAU*f*EPS0)>100?'<span class="g">sí</span>':'<span class="h">no: la aproximación no vale</span>'}`);
     ft.set(TX`\delta=\sqrt{\frac{2}{\omega\mu_0\sigma}}=\sqrt{\frac{2}{2\pi\,${tsci(f,2)}\cdot4\pi10^{-7}\cdot${tsci(sig,2)}}}`,TX`\delta=${tsci(d,3)}\ \text{m}`);
   }};
 }});
@@ -881,11 +878,11 @@ mount({stage,panel}){
     // ejes en coordenadas físicas: dibujamos con W()
     const [u,v]=perpBasis(k);const lam=0.9;
     for(let m=-2;m<=2;m++){const s=m*lam+((S.t/TAU)%1)*lam;if(Math.abs(s)>2.1)continue;const c=v3.mul(k,s),q=[[1,1],[-1,1],[-1,-1],[1,-1],[1,1]].map(([a,b])=>W(v3.add(c,v3.add(v3.mul(u,a*0.85),v3.mul(v,b*0.85)))));st.poly(q,alpha(COL.hl,.55),1.2,null,alpha(COL.hl,.07));}
-    arrow3(st,W(v3.mul(k,-2.2)),W(v3.mul(k,2.3)),COL.hl,2.6,11);st.text(W(v3.mul(k,2.5)),'k',COL.ink);
+    arrow3(st,W(v3.mul(k,-2.2)),W(v3.mul(k,2.3)),COL.hl,4,13);st.text(W(v3.mul(k,2.5)),'k',COL.ink);
     // campo a lo largo de la recta de k
-    const tip=[];for(let i=0;i<=120;i++){const s=-2+4*i/120,ph=S.t-TAU*s/lam,e=cvInst(En,ph),p=v3.add(v3.mul(k,s),e);tip.push(W(p));if(i%6===0){st.line(W(v3.mul(k,s)),W(p),alpha(COL.re,.55),1.2);
-      const hh=v3.mul(v3.cross(k,e),0.8);if(S.ej!=='ej5')st.line(W(v3.mul(k,s)),W(v3.add(v3.mul(k,s),hh)),alpha(COL.im,.4),1);}}
-    st.poly(tip,COL.re,2.2);
+    const tip=[];for(let i=0;i<=120;i++){const s=-2+4*i/120,ph=S.t-TAU*s/lam,e=cvInst(En,ph),p=v3.add(v3.mul(k,s),e);tip.push(W(p));if(i%6===0){if(v3.len(e)>.08)st.arrow(W(v3.mul(k,s)),W(p),alpha(COL.re,.75),1.6,7);
+      const hh=v3.mul(v3.cross(k,e),0.8);if(S.ej!=='ej5'&&v3.len(hh)>.08)st.arrow(W(v3.mul(k,s)),W(v3.add(v3.mul(k,s),hh)),alpha(COL.im,.7),1.4,6);}}
+    st.poly(tip,COL.re,3);
     const e0=cvInst(En,S.t);arrow3(st,[0,0,0],W(e0),COL.re,3,10);
     const kd=cvDot(k,E),bad=Math.hypot(kd[0],kd[1])>1e-6;
     pill.set(bad?'no':'ok',bad?'k·E ≠ 0: no es onda plana':'k·E = 0: onda plana TEM');
@@ -909,13 +906,14 @@ theory:TX`<p>La radiación transporta energía: lo que interesa es la energía p
 <p>Si el medio tiene pérdidas, \(\eta=|\eta|e^{j\theta_\eta}\) y \(\vec H\) se retrasa \(\theta_\eta\): la media se reduce a \(\frac{E_0^2}{2|\eta|}\cos\theta_\eta\) y \(\mathcal S(t)\) llega a ser negativo durante parte del ciclo (energía que va y vuelve).</p>`,
 observe:['S(t) nunca es negativo en un medio sin pérdidas: la onda solo empuja energía hacia delante.','La curva de S oscila al doble de frecuencia que E y H.','Con desfase entre E y H (pérdidas) aparecen tramos con S < 0 y la media cae con cos θη.'],
 mount({stage,panel}){
-  const S={E0:1,th:0,er:1,t:0};
+  const S={E0:1,th:0,er:1,t:0,A:1};// A en m²
   const st=new Stage3D(stage,{scale:0.95,views:{'3d':['3D',-0.62,-0.32,1],side:['De lado',0,0,0]},label:'Vector de Poynting'});
   const pt=new Plot2D(stage,{height:'190px',x:[0,4*PI],y:[-1.2,1.2],xt:'pi',xl:'ωt',title:'En z = 0: E (azul), ηH (naranja) y S normalizado (turquesa) con su media'});
   const ft=FTCard(stage,'Densidad de potencia');
   let sec=Sec(panel,'Onda');
   const se=Slider(sec,{label:'Amplitud E₀',min:-3,max:4,step:0.01,value:0,fmt:v=>fu(10**v,'V/m'),on:v=>S.E0=10**v});
   const sr=Slider(sec,{label:'εr del medio',min:1,max:10,step:0.1,value:S.er,fmt:v=>v.toFixed(1),on:v=>S.er=v});
+  Slider(sec,{label:'Área que recibe la onda',min:-4,max:1.3,step:0.01,value:0,fmt:v=>10**v<.0995?fx(1e4*10**v,1)+' cm²':fx(10**v,2)+' m²',on:v=>S.A=10**v});
   Slider(sec,{label:'Desfase de η (pérdidas)',min:0,max:45,step:1,value:S.th,fmt:v=>v+'°',on:v=>S.th=v});
   sec=Sec(panel,'Ejemplos');
   Btns(sec,[['Ejemplo 6 (1 V/m)',()=>{S.E0=1;S.er=1;se.set(0);sr.set(1);}],['Luz solar (1361 W/m²)',()=>{S.E0=Math.sqrt(2*ETA0*1361);S.er=1;se.set(Math.log10(S.E0));sr.set(1);}],['Límite ICNIRP 2 GHz (10 W/m²)',()=>{S.E0=Math.sqrt(2*ETA0*10);S.er=1;se.set(Math.log10(S.E0));sr.set(1);}]]);
@@ -925,14 +923,15 @@ mount({stage,panel}){
     if(pl.playing)S.t+=dt*TAU*0.3;
     const eta=ETA0/Math.sqrt(S.er),th=S.th*PI/180,Sav=S.E0**2/(2*eta)*Math.cos(th),Smax=S.E0**2/eta;
     st.begin(dt);const L=3,X=u=>-2.4+4.8*u/L;
-    arrow3(st,[-2.6,0,0],[2.75,0,0],alpha(COL.ink,.6),1.3,8);st.text([2.92,0,0],'z',COL.ink);
+    axisZ(st,-2.6,2.75);const bs=[];
     const pe=[],ph=[];
-    for(let i=0;i<=150;i++){const u=L*i/150,p0=S.t-TAU*u;const e=Math.cos(p0),hv=Math.cos(p0-th);pe.push([X(u),0.95*e,0]);ph.push([X(u),0,0.8*hv]);
-      if(i%10===0){const s=e*hv;arrow3(st,[X(u),-1.25,0],[X(u)+0.42*s+0.0001,-1.25,0],COL.hl,2.2,7);}}
-    st.poly(pe,COL.re,2.3);st.poly(ph,COL.im,2);st.text([-2.4,-1.5,0],'S(z,t)',COL.ink,'left');
+    for(let i=0;i<=150;i++){const u=L*i/150,p0=S.t-TAU*u;const e=Math.cos(p0),hv=Math.cos(p0-th);pe.push([X(u),0.95*e,0]);ph.push([X(u),0,0.8*hv]);bs.push([X(u),0,0]);
+      if(i%10===0){const s=e*hv;for(const zz of [-.5,0,.5])if(Math.abs(s)>.03)arrow3(st,[X(u),-1.25,zz],[X(u)+0.42*s,-1.25,zz],COL.hl,3.4,10);}}
+    wave3(st,pe,bs,COL.re,3,.16);wave3(st,ph,bs,COL.im,2.7,.16);
+    {const x=2.4,sv=Math.max(0,Math.cos(S.t-TAU*L)*Math.cos(S.t-TAU*L-th));st.quad([x,-.7,-.7],[x,.7,-.7],[x,.7,.7],[x,-.7,.7],COL.hl,{a:.12+.5*sv,flat:true},[1,0,0]);st.poly([[x,-.7,-.7],[x,.7,-.7],[x,.7,.7],[x,-.7,.7],[x,-.7,-.7]],COL.hl,1.6);st.text([x,.9,0],'A',COL.ink);}st.text([-2.4,-1.5,0],'S(z,t)',COL.ink,'left');
     pt.begin();const a=[],b=[],c=[];for(let u=0;u<=4*PI;u+=0.02){const e=Math.cos(u),hv=Math.cos(u-th);a.push([u,e]);b.push([u,hv]);c.push([u,e*hv]);}
-    pt.fill(c,alpha(COL.hl,.15));pt.curve(a,COL.re,1.5);pt.curve(b,COL.im,1.5,[5,3]);pt.curve(c,COL.hl,2.4);pt.hline(Math.cos(th)/2,COL.hlt||COL.hl,[6,4],1.4);pt.label(4*PI-0.1,Math.cos(th)/2+0.13,'media',COL.ink,'right');pt.vline(S.t%(4*PI),COL.ink,[4,3]);
-    rd.set(`η = <span>${eta.toFixed(1)}∠${S.th}° Ω</span><br>S<sub>av</sub> = E₀²cos θη / 2|η| = <span class="h">${fu(Sav,'W/m²')}</span><br>S máx = <span>${fu(Smax,'W/m²')}</span> · H₀ = E₀/|η| = <span>${fu(S.E0/eta,'A/m')}</span>`);
+    pt.fill(c,alpha(COL.hl,.15));pt.curve(a,alpha(COL.re,.45),5);pt.curve(b,COL.im,1.8);pt.curve(c,COL.hl,2.6);pt.hline(Math.cos(th)/2,COL.hlt||COL.hl,[6,4],1.4);pt.label(4*PI-0.1,Math.cos(th)/2+0.13,'media',COL.ink,'right');pt.vline(S.t%(4*PI),COL.ink,[4,3]);
+    rd.set(`η = <span>${eta.toFixed(1)}∠${S.th}° Ω</span><br>S<sub>av</sub> = E₀²cos θη / 2|η| = <span class="h">${fu(Sav,'W/m²')}</span><br>S máx = <span>${fu(Smax,'W/m²')}</span> · H₀ = E₀/|η| = <span>${fu(S.E0/eta,'A/m')}</span><br>potencia que atraviesa A = <span class="h">${fu(Sav*S.A,'W')}</span>`);
     ft.set(TX`\vec S_{av}=\tfrac12\mathrm{Re}[\vec E\times\vec H^*]=\hat z\frac{E_0^2}{2|\eta|}\cos\theta_\eta=\hat z\frac{(${tsci(S.E0,3)})^2}{2\cdot${tnz(eta,1)}}${S.th?TX`\cos ${S.th}^\circ`:''}`,TX`S_{av}=${tsci(Sav,3)}\ \text{W/m}^2`);
   }};
 }});
@@ -973,15 +972,15 @@ mount({stage,panel}){
     if(pl.playing)S.t+=dt*TAU*0.35;
     const I=polInfo(S.E1,S.E2,S.d),f=(ph)=>[S.E1*Math.cos(ph),S.E2*Math.cos(ph+S.d)];
     st.begin(dt);const L=3,X=u=>-2.2+4.4*u/L;
-    arrow3(st,[-2.5,0,0],[2.7,0,0],alpha(COL.ink,.6),1.3,8);st.text([2.88,0,0],'k',COL.ink);
+    axisZ(st,-2.5,S.pol?3.1:2.7,'k');
     st.text([-2.2,1.25,0],'ê₂',COL.mu);st.text([-2.2,0,1.25],'ê₁',COL.mu);
-    const tip=[];for(let i=0;i<=200;i++){const u=L*i/200,[a,b]=f(S.t-TAU*u);tip.push([X(u),b,a]);if(i%5===0)st.line([X(u),0,0],[X(u),b,a],alpha(COL.re,.4),1);}
-    st.poly(tip,COL.re,2.3);
+    const tip=[],bs=[];for(let i=0;i<=200;i++){const u=L*i/200,[a,b]=f(S.t-TAU*u);tip.push([X(u),b,a]);bs.push([X(u),0,0]);if(i%10===0)st.arrow([X(u),0,0],[X(u),b,a],alpha(COL.re,.65),1.5,7);}
+    st.ribbon(bs,tip,COL.re,.15,2);st.poly(tip,COL.re,3);if(S.pol){const ax=[Math.cos(S.pa),Math.sin(S.pa)],o=[],b2=[];for(let i=0;i<=60;i++){const u=L+.75*i/60,[a,b]=f(S.t-TAU*u),q=a*ax[0]+b*ax[1];o.push([X(u),q*ax[1],q*ax[0]]);b2.push([X(u),0,0]);}wave3(st,o,b2,COL.hl,3,.2);}
     // elipse en el plano de entrada
     const el=[];for(let p=0;p<=TAU+0.01;p+=0.05){const [a,b]=f(p);el.push([X(0),b,a]);}st.poly(el,COL.hl,2,null,alpha(COL.hl,.08));
     const [a0,b0]=f(S.t);arrow3(st,[X(0),0,0],[X(0),b0,a0],COL.re,3,10);
-    if(S.pol){const q=[[X(L)+0.01,1.1,-1.1],[X(L)+0.01,1.1,1.1],[X(L)+0.01,-1.1,1.1],[X(L)+0.01,-1.1,-1.1]];st.poly([...q,q[0]],alpha(COL.ink,.6),1.2,null,alpha(COL.mu,.12));
-      const ax=[Math.cos(S.pa),Math.sin(S.pa)];st.line([X(L),-ax[1]*1.1,-ax[0]*1.1],[X(L),ax[1]*1.1,ax[0]*1.1],COL.ink,2.4);}
+    if(S.pol){const q=[[X(L)+0.01,1.1,-1.1],[X(L)+0.01,1.1,1.1],[X(L)+0.01,-1.1,1.1],[X(L)+0.01,-1.1,-1.1]];const ax=[Math.cos(S.pa),Math.sin(S.pa)],px=[-ax[1],ax[0]],xp=X(L)+.02;st.disc([xp,0,0],[1,0,0],1.12,MAT.vidrio,{a:.3});st.disc([xp,0,0],[1,0,0],1.2,MAT.grafito,{ri:1.1,metal:.6});
+      for(let d=-1;d<=1.01;d+=.2){const m=Math.sqrt(Math.max(0,1.21-d*d));st.line([xp,d*px[1]-m*ax[1],d*px[0]-m*ax[0]],[xp,d*px[1]+m*ax[1],d*px[0]+m*ax[0]],alpha(COL.ink,.55),1.2);}}
     // plano transversal 2D: ê1 horizontal, ê2 vertical, k hacia el observador
     pe.begin();pe.vline(0,alpha(COL.mu,.6));const e2=[];for(let p=0;p<=TAU+0.01;p+=0.03)e2.push(f(p));    pe.curve(e2,COL.hl,2.2);const x=pe.ctx;x.strokeStyle=COL.re;x.lineWidth=2.6;x.beginPath();x.moveTo(pe.X(0),pe.Y(0));x.lineTo(pe.X(a0),pe.Y(b0));x.stroke();pe.dot(a0,b0,COL.re,5);
     if(I.type!=='lineal'){const [a1_,b1_]=f(S.t+0.35);pe.dot(a1_,b1_,alpha(COL.re,.35),4);}
@@ -1003,12 +1002,15 @@ theory:TX`<p>Una onda plana \(\hat xE_0e^{-jkz}\) que viaja por el vacío incide
 <p>Ya no hay propagación: es una <b>onda estacionaria</b>. El campo eléctrico tiene <b>nodos</b> (ceros) en \(z=-n\lambda/2\), incluida la pared, y máximos de valor \(2E_0\) en \(z=-\lambda/4,-3\lambda/4,\dots\). El magnético está desplazado \(\lambda/4\): máximo en la pared, donde lo sostiene la corriente superficial \(\vec J_s=\hat n\times\vec H=\hat x\,2E_0/\eta_0\). \(\vec{\mathcal E}\) y \(\vec{\mathcal H}\) están en cuadratura en el tiempo, así que el Poynting medio es nulo: la energía va y viene sin avanzar.</p>`,
 observe:['En la pared el campo eléctrico es siempre cero y el magnético es máximo.','Los nodos de E no se mueven: la onda «late» en su sitio, sin avanzar.','Cuando E es máximo en todas partes, H es nulo, y al revés: la energía pasa de eléctrica a magnética.'],
 mount({stage,panel}){
-  const S={show:'total',t:0};
+  const S={show:'total',t:0,f:1e9,E0:1};
   const st=new Stage3D(stage,{scale:0.95,views:{'3d':['3D',-0.62,-0.3,1],side:['De lado',0,0,0]},label:'Onda estacionaria ante un conductor'});
   const pz=new Plot2D(stage,{height:'190px',x:[-2.5,0],y:[-2.2,2.2],xt:'num',xl:'z / λ',title:'E (azul) y η₀H (naranja) instantáneos, y sus envolventes'});
   const ft=FTCard(stage,'Onda estacionaria');
   let sec=Sec(panel,'Mostrar');
   Seg(sec,{opts:[['inc','incidente'],['ref','reflejada'],['total','suma']],value:S.show,on:v=>S.show=v});
+  sec=Sec(panel,'Onda incidente');
+  Slider(sec,{label:'Frecuencia',min:7,max:11,step:0.01,value:9,fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
+  Slider(sec,{label:'Amplitud E₀',min:-3,max:3,step:0.01,value:0,fmt:v=>fu(10**v,'V/m'),on:v=>S.E0=10**v});
   const pl=Player(sec,{label:'▶ Animar'});pl.set(true);
   const rd=Read(sec);Legend(sec,[['--re','campo E'],['--im','campo H'],['--hl','corriente superficial Jₛ']]);
   return {frame(dt){
@@ -1018,16 +1020,14 @@ mount({stage,panel}){
     const Hf=u=>{const a=Math.cos(w-TAU*u),b=Math.cos(w+TAU*u);return S.show==='inc'?a:S.show==='ref'?b:a+b;};
     st.begin(dt);
     // conductor
-    for(const [y,z] of [[1.2,1.2],[1.2,-1.2],[-1.2,-1.2],[-1.2,1.2]])st.line([0,y,z],[0.5,y,z],alpha(COL.ink,.4),1);
-    const pw=[[0,-1.2,-1.2],[0,1.2,-1.2],[0,1.2,1.2],[0,-1.2,1.2]];st.poly([...pw,pw[0]],COL.ink,1.6,null,alpha(COL.mu,.25));st.text([0.25,1.4,0],'conductor',COL.ink);
-    arrow3(st,[-2.6,0,0],[0.1,0,0],alpha(COL.ink,.6),1.3,8);
-    const pe=[],ph=[];for(let i=0;i<=200;i++){const u=-L+L*i/200,e=Ef(u)*0.55,hh=Hf(u)*0.45;pe.push([X(u),e,0]);ph.push([X(u),0,hh]);if(i%5===0){st.line([X(u),0,0],[X(u),e,0],alpha(COL.re,.5),1.1);st.line([X(u),0,0],[X(u),0,hh],alpha(COL.im,.35),1);}}
-    st.poly(pe,COL.re,2.3);st.poly(ph,COL.im,2);
-    if(S.show==='total'){for(let n=0;n<=5;n++){const u=-n/2;st.dot([X(u),0,0],4.5,COL.ink);}const js=Hf(0)*0.45;arrow3(st,[0.02,-0.8,0],[0.02,-0.8+js*1.2+0.0001,0],COL.hl,3,9);st.text([0.2,-1.05,0],'Jₛ',COL.ink);}
+    st.box(0,-1.25,-1.1,.35,1.25,1.1,MAT.acero,{metal:1});st.text([0.2,1.45,0],'conductor perfecto',COL.ink);
+    st.line([-2.6,0,0],[0,0,0],alpha(COL.ink,.6),1.4);const pe=[],ph=[],bs=[];for(let i=0;i<=200;i++){const u=-L+L*i/200,e=Ef(u)*0.55,hh=Hf(u)*0.45;pe.push([X(u),e,0]);ph.push([X(u),0,hh]);bs.push([X(u),0,0]);}
+    wave3(st,pe,bs,COL.re,3,.2);wave3(st,ph,bs,COL.im,2.7,.18);
+    if(S.show==='total'){for(let n=0;n<=5;n++){const u=-n/2;st.dot([X(u),0,0],4.5,COL.ink);}const js=Hf(0)*0.3;for(const zz of [-.8,-.4,.4,.8])for(const yy of [-.7,0,.7])if(Math.abs(js)>.03)arrow3(st,[-.04,yy-js/2,zz],[-.04,yy+js/2,zz],COL.hl,3,9);st.text([-.05,1.12,-.8],'Jₛ',COL.ink);}
     pz.begin();const a=[],b=[],ea=[],eb=[],ha=[],hb=[];for(let u=-L;u<=0.0001;u+=0.005){a.push([u,Ef(u)]);b.push([u,Hf(u)]);if(S.show==='total'){ea.push([u,2*Math.abs(Math.sin(TAU*u))]);eb.push([u,-2*Math.abs(Math.sin(TAU*u))]);ha.push([u,2*Math.abs(Math.cos(TAU*u))]);}}
     if(S.show==='total'){pz.curve(ea,alpha(COL.re,.4),1,[4,3]);pz.curve(eb,alpha(COL.re,.4),1,[4,3]);pz.curve(ha,alpha(COL.im,.4),1,[4,3]);for(let n=1;n<=5;n++)pz.vline(-n/2,alpha(COL.mu,.5),[2,3]);}
     pz.curve(a,COL.re,2.2);pz.curve(b,COL.im,1.8,[6,3]);
-    rd.set(S.show==='total'?`Γ = <span class="h">−1</span><br>nodos de E en z = <span>0, −λ/2, −λ, …</span><br>máximos de E (2E₀) en z = <span>−λ/4, −3λ/4, …</span><br>|J<sub>s</sub>| = 2E₀/η₀ · <span>S<sub>av</sub> = 0</span>`:`onda ${S.show==='inc'?'incidente: avanza hacia +z':'reflejada: avanza hacia −z, con signo opuesto en E'}`);
+    const lam=C0/S.f;rd.set(S.show==='total'?`Γ = <span class="h">−1</span> · λ = <span>${fu(lam,'m')}</span><br>nodos de E cada λ/2 = <span class="h">${fu(lam/2,'m')}</span>, el primero en la pared<br>máximo de E = 2E₀ = <span>${fu(2*S.E0,'V/m')}</span> a λ/4 = <span>${fu(lam/4,'m')}</span><br>corriente |J<sub>s</sub>| = 2E₀/η₀ = <span class="h">${fu(2*S.E0/ETA0,'A/m')}</span><br>potencia media neta = <span>0</span>`:`onda ${S.show==='inc'?'incidente: avanza hacia +z':'reflejada: avanza hacia −z, con signo opuesto en E'}`);
     ft.set(TX`\vec E=\hat xE_0(e^{-jkz}+\Gamma e^{jkz}),\ \Gamma=-1\ \Rightarrow\ \vec E=-\hat x\,2jE_0\sin kz`,TX`\vec{\mathcal E}=\hat x\,2E_0\sin(kz)\sin(\omega t),\quad \vec{\mathcal H}=\hat y\tfrac{2E_0}{\eta_0}\cos(kz)\cos(\omega t)`);
   }};
 }});
@@ -1190,7 +1190,7 @@ theory:TX`<p>Una fibra óptica son dos cilindros concéntricos de dieléctrico: 
 <p>En las de <b>índice gradual</b> (perfil parabólico) el rayo se curva por refracción continua: los que se alejan del eje recorren más camino, pero por zonas de menor índice donde van más rápido, y los tiempos se compensan (\(\Delta t\approx Ln_n\Delta^2/8c\)). Las <b>monomodo</b> tienen un núcleo tan fino que solo admiten un camino.</p>`,
 observe:['Si el ángulo de entrada supera el del cono de aceptación, el rayo se fuga a la cubierta en el primer rebote.','En salto de índice los rayos inclinados llegan tarde; en gradual, todos llegan casi a la vez.','Con más contraste de índices la AN crece, pero el pulso de salida se ensancha más.'],
 mount({stage,panel}){
-  const S={nn:1.48,nc:1.46,ta:8,prof:'step',modes:true,L:1,t:0};
+  const S={nn:1.48,nc:1.46,ta:8,prof:'step',modes:true,L:1,t:0,d:50,lam:850,at:2.5};
   const st=new Stage3D(stage,{scale:0.9,views:{'3d':['3D',-0.55,-0.35,1],side:['Corte longitudinal',0,0,0],end:['De frente',-PI/2,0,0]},label:'Fibra óptica'});
   const pp=new Plot2D(stage,{height:'180px',x:[-0.5,6],y:[0,1.15],xt:'num',xl:'retardo (ns)',title:''});
   const ft=FTCard(stage,'Apertura numérica');
@@ -1202,8 +1202,12 @@ mount({stage,panel}){
   Slider(sec,{label:'Ángulo de entrada θₐ',min:0,max:40,step:0.1,value:S.ta,fmt:v=>v.toFixed(1)+'°',on:v=>S.ta=v});
   Check(sec,' Mostrar varios modos',true,v=>S.modes=v);
   Slider(sec,{label:'Longitud de la fibra',min:0.1,max:5,step:0.1,value:S.L,fmt:v=>v.toFixed(1)+' km',on:v=>S.L=v});
-  sec=Sec(panel,'Casos');
-  Btns(sec,[['Multimodo de vidrio',()=>{S.nn=1.48;S.nc=1.46;s1.set(1.48);s2.set(1.46);}],['Plástico (PMMA)',()=>{S.nn=1.49;S.nc=1.41;s1.set(1.49);s2.set(1.41);}]]);
+  sec=Sec(panel,'Dimensiones y luz');
+  const s3=Slider(sec,{label:'Diámetro del núcleo',min:4,max:1000,step:0.5,value:50,fmt:v=>v+' µm',on:v=>S.d=v});
+  const s4=Slider(sec,{label:'Longitud de onda',min:500,max:1650,step:5,value:850,fmt:v=>v+' nm',on:v=>S.lam=v});
+  const s5=Slider(sec,{label:'Atenuación',min:0.15,max:200,step:0.05,value:2.5,fmt:v=>v.toFixed(2)+' dB/km',on:v=>S.at=v});
+  sec=Sec(panel,'Fibras reales');const fb=(nn,nc,d,l,at)=>()=>{Object.assign(S,{nn,nc,d,lam:l,at});s1.set(nn);s2.set(nc);s3.set(d);s4.set(l);s5.set(at);};
+  Btns(sec,[['Multimodo 50/125',fb(1.48,1.465,50,850,2.5)],['Multimodo 62.5/125',fb(1.496,1.471,62.5,850,3)],['Monomodo 9/125',fb(1.4682,1.4629,8.2,1550,.2)],['Plástico 1 mm (PMMA)',fb(1.492,1.402,980,650,150)]]);
   const pl=Player(sec,{label:'▶ Enviar pulsos'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--hl','rayo principal'],['--re','cono de aceptación'],['--im','otros modos']]);
   const a=0.42,Rc=0.75,X0=-2.4,X1=2.6;
@@ -1212,11 +1216,12 @@ mount({stage,panel}){
     const NA=Math.sqrt(Math.max(0,S.nn**2-S.nc**2)),tmax=Math.asin(Math.min(1,NA))*180/PI,amax=Math.asin(Math.min(1,NA)/S.nn);
     st.begin(dt);
     // cilindros
-    for(const [r,c,w] of [[a,alpha(COL.re,.5),1.3],[Rc,alpha(COL.ink,.35),1]]){for(let k=0;k<8;k++){const p=k*TAU/8;st.line([X0,r*Math.cos(p),r*Math.sin(p)],[X1,r*Math.cos(p),r*Math.sin(p)],c,w);}
-      for(const xx of [X0,X1]){const q=[];for(let p=0;p<=TAU+0.01;p+=0.1)q.push([xx,r*Math.cos(p),r*Math.sin(p)]);st.poly(q,c,w,null,r===a?alpha(COL.re,.06):null);}}
+    st.shell(X0+.5,X1,Rc,Rc+.1,'#f2b45a',{a0:1.02*PI,a1:2.48*PI});st.shell(X0,X1,a,Rc,MAT.vidrio,{a:.13,outer:true,n:44});
+    if(S.prof==='grad')for(const q of [.35,.6,.85])st.shell(X0,X1,0,a*q,MAT.nucleo,{a:.09,n:30});st.shell(X0,X1,0,a,MAT.nucleo,{a:.2,n:36});
+    for(const [r,c] of [[a,alpha(COL.re,.7)],[Rc,alpha(COL.ink,.35)]])for(const xx of [X0,X1]){const q=[];for(let p=0;p<=TAU+0.01;p+=0.1)q.push([xx,r*Math.cos(p),r*Math.sin(p)]);st.poly(q,c,1.4);}
     st.text([X1-0.2,Rc+0.18,0],'cubierta nc',COL.mu,'right');st.text([X1-0.2,a-0.12,0],'núcleo nₙ',COL.ink,'right');
     // cono de aceptación en la entrada
-    const cl=1.1,tr=Math.tan(tmax*PI/180)*cl;for(let k=0;k<12;k++){const p=k*TAU/12;st.line([X0,0,0],[X0-cl,tr*Math.cos(p),tr*Math.sin(p)],alpha(COL.re,.35),1);}
+    const cl=1.1,tr=Math.tan(tmax*PI/180)*cl;st.surf(36,1,(u,v)=>[[X0-cl*v,tr*v*Math.cos(TAU*u),tr*v*Math.sin(TAU*u)],[...rgba(COL.re).slice(0,3),.2]]);
     {const q=[];for(let p=0;p<=TAU+0.01;p+=0.1)q.push([X0-cl,tr*Math.cos(p),tr*Math.sin(p)]);st.poly(q,alpha(COL.re,.5),1.2);}
     // trayectoria de un rayo meridional (plano y)
     const path=(ta)=>{const al=Math.asin(Math.sin(ta*PI/180)/S.nn);const pts=[[X0-cl,-Math.tan(ta*PI/180)*cl,0],[X0,0,0]];let leak=false;
@@ -1228,19 +1233,19 @@ mount({stage,panel}){
       else{const Pd=1.25,A=Math.tan(al)*Pd/TAU;const amp=Math.min(A,a*1.6);if(A>a*1.0&&al>amax)leak=true;for(let x=X0;x<=X1+1e-6;x+=0.02){const y=amp*Math.sin(TAU*(x-X0)/Pd);if(leak&&Math.abs(y)>=a*0.98){pts.push([x,y,0]);pts.push([x+0.5,y+Math.sign(y)*0.8,0]);break;}pts.push([x,y,0]);}}
       return {pts,leak};};
     const main=path(S.ta);
-    if(S.modes)for(const f of [0.25,0.55,0.85]){const m=path(tmax*f);st.poly(m.pts,alpha(COL.im,.45),1.3);}
-    st.poly(main.pts,COL.hl,2.6);
+    if(S.modes)for(const f of [0.25,0.55,0.85]){const m=path(tmax*f);st.poly(m.pts,alpha(COL.im,.75),2);}
+    st.poly(main.pts,COL.hl,4.6);for(const q of main.pts.length<40?main.pts.slice(2,-1):[])st.dot(q,5,COL.hl);
     // pulso que recorre el rayo principal
-    {let L=0;const seg=[];for(let i=1;i<main.pts.length;i++){const d=v3.len(v3.sub(main.pts[i],main.pts[i-1]));seg.push(d);L+=d;}let s=S.t*L;for(let i=0;i<seg.length;i++){if(s<=seg[i]){const p=v3.add(main.pts[i],v3.mul(v3.sub(main.pts[i+1],main.pts[i]),s/seg[i]));st.dot(p,6,COL.hl);break;}s-=seg[i];}}
+    {let L=0;const seg=[];for(let i=1;i<main.pts.length;i++){const d=v3.len(v3.sub(main.pts[i],main.pts[i-1]));seg.push(d);L+=d;}let s=S.t*L;for(let i=0;i<seg.length;i++){if(s<=seg[i]){const p=v3.add(main.pts[i],v3.mul(v3.sub(main.pts[i+1],main.pts[i]),s/seg[i]));st.dot(p,11,COL.hl);break;}s-=seg[i];}}
     // ensanchamiento del pulso a la salida
     const D=(S.nn-S.nc)/S.nn,Lm=S.L*1e3,dtStep=Lm*S.nn/C0*(S.nn/S.nc-1),dtGrad=Lm*S.nn*D*D/(8*C0),dtv=S.prof==='step'?dtStep:dtGrad;
     const ns=dtv*1e9,w0=Math.max(0.3,ns*0.06);pp.o.x=[-3*w0,Math.max(2,ns+4*w0)];pp.o.title='Pulso de salida tras '+S.L.toFixed(1)+' km: suma de modos (Δt = '+fu(dtv,'s')+')';pp.begin();
     const M=24,tot=[];for(let t=pp.o.x[0];t<=pp.o.x[1];t+=(pp.o.x[1]-pp.o.x[0])/400){let v=0;for(let m=0;m<M;m++){const d=ns*(m/(M-1))**(S.prof==='step'?1:1);v+=Math.exp(-(((t-d)/w0)**2));}tot.push([t,v]);}
     const mx=Math.max(...tot.map(p=>p[1]));pp.fill(tot.map(([t,v])=>[t,v/mx]),alpha(COL.re,.15));pp.curve(tot.map(([t,v])=>[t,v/mx]),COL.re,2.2);
     for(let m=0;m<M;m+=4){const d=ns*m/(M-1),q=[];for(let t=d-3*w0;t<=d+3*w0;t+=0.02)q.push([t,Math.exp(-(((t-d)/w0)**2))*0.45]);pp.curve(q,alpha(COL.im,.55),1.1);}
-    const B=1/(2*dtv);
+    const B=1/(2*dtv),Vn=PI*S.d*1e-6*NA/(S.lam*1e-9);
     pill.set(main.leak?'no':'ok',main.leak?'Fuera del cono: el rayo se escapa por la cubierta':'Dentro del cono: el rayo queda guiado');
-    rd.set(`AN = √(nₙ² − n_c²) = <span class="h">${NA.toFixed(4)}</span><br>θₐ máx = <span class="h">${tmax.toFixed(2)}°</span> · θ<sub>ic</sub> = <span>${(Math.asin(S.nc/S.nn)*180/PI).toFixed(2)}°</span><br>Δ = <span>${(100*D).toFixed(2)} %</span> · Δt = <span>${fu(dtv,'s')}</span> en ${S.L.toFixed(1)} km<br>tasa máxima aprox. 1/(2Δt) = <span>${fu(B,'bit/s')}</span>`);
+    rd.set(`AN = √(nₙ² − n_c²) = <span class="h">${NA.toFixed(4)}</span><br>θₐ máx = <span class="h">${tmax.toFixed(2)}°</span> · θ<sub>ic</sub> = <span>${(Math.asin(S.nc/S.nn)*180/PI).toFixed(2)}°</span><br>Δ = <span>${(100*D).toFixed(2)} %</span> · Δt = <span>${fu(dtv,'s')}</span> en ${S.L.toFixed(1)} km<br>tasa máxima aprox. 1/(2Δt) = <span>${fu(B,'bit/s')}</span><br>V = πdAN/λ = <span>${Vn.toFixed(2)}</span> → ${Vn<2.405?'<span class="g">monomodo</span>: no hay dispersión modal':'<span>≈ '+Math.round(Vn*Vn/(S.prof==='step'?2:4))+' modos</span>'}<br>tras ${S.L.toFixed(1)} km llega el <span class="h">${fx(100*10**(-S.at*S.L/10),2)} %</span> de la potencia`);
     ft.set(TX`\mathrm{AN}=\sqrt{n_n^2-n_c^2}=\sqrt{${tnz(S.nn,3)}^2-${tnz(S.nc,3)}^2}=${tnz(NA,4)}`,TX`\theta_{a,\max}=\arcsin(\mathrm{AN})=${tnz(tmax,2)}^\circ,\quad \Delta t_{${S.prof==='step'?'\\text{salto}':'\\text{gradual}'}}=${tsci(dtv,3)}\ \text{s}`);
   }};
 }});
@@ -1341,16 +1346,19 @@ const gam=(ZL,Z0)=>{if(!isFinite(ZL[0])||ZL[0]>1e8)return [1,0];return cx.div(cx
 const zFromG=(G,Z0)=>{const d=cx.sub([1,0],G);if(cx.abs(d)<1e-9)return [Infinity,0];return cx.mul(Z0,cx.div(cx.add([1,0],G),d));};
 const gShift=(G,bd)=>cx.mul(G,[Math.cos(-2*bd),Math.sin(-2*bd)]);// Γ(−d) = Γ e^{−j2βd}
 // línea bifilar en 3D: tensión como campo E entre conductores y corriente como flechas sobre ellos
-function tline3(st,{x0=-2.4,x1=2.2,n=46,V,I,sep=0.5,load='R',gen=true,vk=0.45,ik=0.5,lab=true}){
-  const wc=alpha(COL.ink,.7);st.line([x0,sep,0],[x1,sep,0],wc,3.4);st.line([x0,-sep,0],[x1,-sep,0],wc,3.4);
-  const dx=(x1-x0)/n;
-  for(let i=0;i<=n;i++){const u=i/n,x=x0+(x1-x0)*u;
-    if(V){const v=V(u),a=Math.min(0.95,Math.abs(v)*vk)*sep;if(a>0.03){const s=Math.sign(v);arrow3(st,[x,s*a,0],[x,-s*a,0],alpha(COL.re,.35+0.6*Math.min(1,Math.abs(v)/2)),1.6,6);}}
-    if(I&&i%2===0&&i<n){const c=I(u),L=Math.max(-1.8,Math.min(1.8,c))*ik*dx*2;if(Math.abs(L)>0.02){arrow3(st,[x,sep+0.13,0],[x+L,sep+0.13,0],COL.im,2,6);arrow3(st,[x,-sep-0.13,0],[x-L,-sep-0.13,0],alpha(COL.im,.7),2,6);}}}
-  if(gen){st.ring([x0-0.18,0,0],13,COL.ink,1.6);st.line([x0,sep,0],[x0-0.18,sep,0],wc,2);st.line([x0-0.18,sep,0],[x0-0.18,0.2,0],wc,2);st.line([x0,-sep,0],[x0-0.18,-sep,0],wc,2);st.line([x0-0.18,-sep,0],[x0-0.18,-0.2,0],wc,2);if(lab)st.text([x0-0.18,0,0],'~',COL.ink);}
-  if(load==='cc')st.line([x1,sep,0],[x1,-sep,0],COL.ink,4);
-  else if(load==='R'){st.line([x1,sep,0],[x1,0.28,0],wc,2);st.line([x1,-sep,0],[x1,-0.28,0],wc,2);const q=[[x1-0.09,0.28,0],[x1+0.09,0.28,0],[x1+0.09,-0.28,0],[x1-0.09,-0.28,0],[x1-0.09,0.28,0]];st.poly(q,COL.ink,1.6,null,alpha(COL.hl,.35));if(lab)st.text([x1+0.3,0,0],'ZL',COL.ink);}
-  else if(load==='ca'){st.dot([x1,sep,0],4,COL.ink);st.dot([x1,-sep,0],4,COL.ink);}
+function tline3(st,{x0=-2.35,x1=2.05,n=46,V,I,sep=0.5,load='R',gen=true,vk=0.45,ik=0.5,lab=true}){
+  const r=.05,dx=(x1-x0)/n,cu={metal:1,n:18};
+  st.tube([x0,sep,0],[x1,sep,0],r,MAT.cobre,cu);st.tube([x0,-sep,0],[x1,-sep,0],r,MAT.cobre,cu);
+  // mapa de tensión entre los conductores (azul +, naranja −) y campo E
+  if(V){st.surf(90,1,(u,v)=>[[x0+(x1-x0)*u,sep-r-(2*sep-2*r)*v,0],fieldCol(V(u)*.5,.5,.02)]);
+    for(let i=1;i<n;i+=2){const u=i/n,x=x0+(x1-x0)*u,v=V(u),q=Math.min(.86,Math.abs(v)*vk)*sep;if(q>.05){const s=Math.sign(v);st.arrow([x,s*q,0],[x,-s*q,0],COL.re,2.2,8);}}
+    // perfil de la tensión sobre la línea
+    const c=[],bs=[];for(let i=0;i<=120;i++){const u=i/120,x=x0+(x1-x0)*u;c.push([x,sep+.62+V(u)*.2,0]);bs.push([x,sep+.62,0]);}wave3(st,c,bs,COL.re,2.8,.2);st.line(bs[0],bs[120],alpha(COL.ink,.4),1);if(lab)st.text([x0-.22,sep+.62,0],'v',COL.ink);}
+  if(I)for(let i=1;i<n;i+=3){const u=i/n,x=x0+(x1-x0)*u,c=clamp(I(u),-1.8,1.8),L=c*ik*dx*3;if(Math.abs(L)>0.03){st.arrow([x-L/2,sep,-.13],[x+L/2,sep,-.13],COL.im,3,9);st.arrow([x+L/2,-sep,-.13],[x-L/2,-sep,-.13],COL.im,3,9);}}
+  if(gen){st.box(x0-.42,-sep-.16,-.24,x0-.02,sep+.16,.24,'#e6e8ec',{});st.disc([x0-.22,.12,-.245],[0,0,-1],.13,MAT.grafito);const w=[];for(let i=0;i<=20;i++)w.push([x0-.3+.16*i/20,.12+.055*Math.sin(TAU*i/20),-.26]);st.poly(w,'#7fd0ff',2.2);st.tube([x0-.05,sep,0],[x0+.03,sep,0],.085,MAT.laton,cu);st.tube([x0-.05,-sep,0],[x0+.03,-sep,0],.085,MAT.laton,cu);}
+  if(load==='cc'){st.box(x1-.04,-sep-.09,-.09,x1+.04,sep+.09,.09,MAT.cobre,{metal:1});if(lab)st.text([x1+.14,0,0],'corto',COL.ink,'left');}
+  else if(load==='R'){resistor(st,x1,sep,-sep,0,lab?'ZL':'');}
+  else if(load==='ca'){for(const y of [sep,-sep])st.tube([x1-.02,y,0],[x1+.05,y,0],.085,MAT.pe,cu);if(lab)st.text([x1+.14,0,0],'abierto',COL.ink,'left');}
 }
 const LTPRE=[['Adaptada (Z₀)',50,0],['Cortocircuito',0,0],['Circuito abierto',1e9,0],['25 Ω',25,0],['100 Ω',100,0],['50 + j50 Ω',50,50],['20 − j35 Ω',20,-35]];
 
@@ -1365,7 +1373,7 @@ theory:TX`<p>El modelo de la línea es una cadena de celdas elementales. Con \(R
 <p>La línea del laboratorio tiene \(L=250\) nH/m y \(C=100\) pF/m: \(Z_0=\sqrt{L/C}=50\ \Omega\) y \(v_p=2\cdot10^8\) m/s, como un coaxial de polietileno.</p>`,
 observe:['Con 40 celdas por metro la tensión de los nodos sigue a la línea continua casi perfectamente.','Con pocas celdas la onda de la escalera se retrasa respecto a la continua: va más despacio.','Por encima de la frecuencia de corte la tensión cae celda a celda sin avanzar: la escalera es un filtro paso bajo.'],
 mount({stage,panel}){
-  const S={N:12,lf:8.3,t:0};const Lp=250e-9,Cp=100e-9*1e-3,LEN=1;
+  const S={N:12,lf:8.3,t:0};let Lp=250e-9,Cp=100e-12;const LEN=1;
   const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.45,-0.3,1],front:['De frente',0,0,0]},label:'Cadena de celdas LC'});
   const pv=new Plot2D(stage,{height:'190px',x:[0,1],y:[-1.4,1.4],xt:'num',xl:'z (m)',title:'Tensión en los nodos de la escalera (puntos) y en la línea continua (línea)'});
   const pd=new Plot2D(stage,{height:'180px',x:[7,10],y:[0,1.15],xt:'num',xl:'log₁₀ f (Hz)',title:'Velocidad de fase de la escalera / velocidad de la línea'});
@@ -1373,6 +1381,9 @@ mount({stage,panel}){
   let sec=Sec(panel,'Escalera');
   Slider(sec,{label:'Celdas por metro',min:2,max:60,step:1,value:S.N,on:v=>S.N=v});
   const sf=Slider(sec,{label:'Frecuencia',min:7,max:10,step:0.01,value:S.lf,fmt:v=>fu(10**v,'Hz'),on:v=>S.lf=v});
+  sec=Sec(panel,'Línea que se imita');
+  Slider(sec,{label:'L',min:100,max:1000,step:5,value:250,fmt:v=>v+' nH/m',on:v=>Lp=v*1e-9});
+  Slider(sec,{label:'C',min:20,max:250,step:1,value:100,fmt:v=>v+' pF/m',on:v=>Cp=v*1e-12});
   const pl=Player(sec,{label:'▶ Animar'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--re','tensión (campo E en cada condensador)'],['--im','corriente en las bobinas'],['--hl','línea continua']]);
   return {frame(dt){
@@ -1382,23 +1393,23 @@ mount({stage,panel}){
     const fc=2/(dz*Math.sqrt(Lp*Cp))/TAU;
     const node=n=>{const m=Math.exp(-att*n);return m*Math.cos(S.t-th*n);};
     const cont=z=>Math.cos(S.t-bc*z);
-    st.begin(dt);const x0=-2.4,x1=2.4,X=z=>x0+(x1-x0)*z/LEN,sep=0.55;
-    const wc=alpha(COL.ink,.7);st.line([x0,-sep,0],[x1,-sep,0],wc,3);
+    st.begin(dt);const x0=-2.3,x1=2.3,X=z=>x0+(x1-x0)*z/LEN,sep=0.5;
+    const wc=MAT.cobre,cw=.032,cu={metal:1,n:12};st.box(x0-.15,-sep-.1,-.42,x1+.15,-sep-.03,.42,MAT.fr4,{});st.box(x0-.1,-sep-.03,-.12,x1+.1,-sep,.12,MAT.cobre,{metal:1});
     for(let n=0;n<S.N;n++){const xa=X(n*dz),xb=X((n+1)*dz),m1=xa+(xb-xa)*0.18,m2=xb-(xb-xa)*0.18;
-      st.line([xa,sep,0],[m1,sep,0],wc,3);st.line([m2,sep,0],[xb,sep,0],wc,3);
-      const coil=[];const turns=Math.max(2,Math.min(5,Math.round(30/S.N)));for(let k=0;k<=60;k++){const u=k/60,a=TAU*turns*u;coil.push([m1+(m2-m1)*u,sep+0.09*Math.sin(a),0.09*Math.cos(a)]);}st.poly(coil,COL.im,1.6);
+      st.tube([xa,sep,0],[m1,sep,0],cw,wc,cu);st.tube([m2,sep,0],[xb,sep,0],cw,wc,cu);const cr=Math.min(.13,(xb-xa)*.3);
+      const coil=[];const turns=Math.max(2,Math.min(8,Math.round(60/S.N))),kn=turns*(S.N>30?9:16);for(let k=0;k<=kn;k++){const u=k/kn,a=TAU*turns*u;coil.push([m1+(m2-m1)*u,sep+cr*Math.sin(a),cr*Math.cos(a)]);}for(let k=1;k<coil.length;k++)st.gl?st.seg(coil[k-1],coil[k],Math.min(.022,(m2-m1)/turns*.3),rgba(MAT.cobre),1):st.line(coil[k-1],coil[k],MAT.cobre,2);
       const cur=(node(n)-node(n+1));if(Math.abs(cur)>0.03)arrow3(st,[(m1+m2)/2-0.15*Math.sign(cur),sep+0.22,0],[(m1+m2)/2+0.15*Math.sign(cur),sep+0.22,0],alpha(COL.im,.3+0.7*Math.min(1,Math.abs(cur))),1.6,6);}
-    for(let n=0;n<=S.N;n++){const x=X(n*dz),v=node(n);st.line([x,sep,0],[x,0.07,0],wc,1.4);st.line([x,-sep,0],[x,-0.07,0],wc,1.4);
-      const pw=Math.min(0.2,1.2/S.N+0.04);st.line([x-pw,0.07,0],[x+pw,0.07,0],COL.ink,2.4);st.line([x-pw,-0.07,0],[x+pw,-0.07,0],COL.ink,2.4);
-      if(Math.abs(v)>0.05)arrow3(st,[x,0.06*Math.sign(v),0.001],[x,-0.06*Math.sign(v),0.001],COL.re,2.4,5);
-      st.line([x,sep,0],[x,sep+0.55+0.35*v,0],alpha(COL.re,.35),1);st.dot([x,sep+0.55+0.35*v,0],4.5,COL.re);}
-    const cc=[];for(let i=0;i<=200;i++){const z=LEN*i/200;cc.push([X(z),sep+0.55+0.35*cont(z),0]);}st.poly(cc,alpha(COL.hl,.9),1.6);
+    for(let n=0;n<=S.N;n++){const x=X(n*dz),v=node(n);const pw=Math.min(0.17,1.1/S.N+0.02);st.tube([x,sep,0],[x,0.07,0],.018,MAT.alu,{metal:1,n:8});st.tube([x,-sep,0],[x,-0.07,0],.018,MAT.alu,{metal:1,n:8});st.dot([x,sep,0],4,MAT.laton,1);
+      st.box(x-pw,.055,-.17,x+pw,.085,.17,MAT.acero,{metal:1});st.box(x-pw,-.085,-.17,x+pw,-.055,.17,MAT.acero,{metal:1});st.box(x-pw*.94,-.055,-.16,x+pw*.94,.055,.16,fieldCol(v,.8,.08),{tr:true,flat:true});
+      
+      st.line([x,sep,0],[x,sep+0.55+0.35*v,0],alpha(COL.re,.35),1);st.dot([x,sep+0.55+0.35*v,0],7,COL.re);}
+    const cc=[];for(let i=0;i<=200;i++){const z=LEN*i/200;cc.push([X(z),sep+0.55+0.35*cont(z),0]);}st.poly(cc,COL.hl,2.4);
     pv.begin();const a=[];for(let i=0;i<=400;i++){const z=LEN*i/400;a.push([z,cont(z)]);}pv.curve(a,COL.hl,1.8);for(let n=0;n<=S.N;n++)pv.stem(n*dz,node(n),COL.re,3.4,1.2);
     pd.begin();const q=[];for(let lf=7;lf<=10;lf+=0.005){const ww=TAU*10**lf,cq=1-ww*ww*Lp*Cp*dz*dz/2;q.push([lf,cq>=-1?(ww*Math.sqrt(Lp*Cp)*dz)/Math.acos(Math.max(-1,cq)):null]);}
     pd.hline(1,alpha(COL.hl,.8),[5,4],1.4);pd.curve(q,COL.re,2.2);pd.vline(Math.log10(fc),COL.ink,[3,3]);pd.label(Math.min(9.95,Math.log10(fc)+0.03),0.12,'fc = '+fu(fc,'Hz'),COL.ink);pd.dot(S.lf,c>=-1?bc*dz/th:0,COL.ink,5);
     const lam=1/(f*Math.sqrt(Lp*Cp));
     pill.set(att>0?'no':(bc*dz<0.3?'ok':'info'),att>0?'Por encima del corte: la escalera no propaga':(bc*dz<0.3?'Celdas cortas: equivale a la línea':'Celdas largas: hay dispersión'));
-    rd.set(`Δz = <span>${fu(dz,'m')}</span> · λ = <span>${fu(lam,'m')}</span> → <span class="h">${(lam/dz).toFixed(1)} celdas por λ</span><br>desfase por celda: escalera <span>${(th*180/PI).toFixed(2)}°</span>, línea <span>${(bc*dz*180/PI).toFixed(2)}°</span>${att>0?'<br>atenuación por celda <span class="h">'+(8.686*att).toFixed(2)+' dB</span>':''}<br>frecuencia de corte f<sub>c</sub> = <span>${fu(fc,'Hz')}</span>`);
+    rd.set(`cada celda: LΔz = <span>${fu(Lp*dz,'H')}</span>, CΔz = <span>${fu(Cp*dz,'F')}</span> · Z₀ = <span>${Math.sqrt(Lp/Cp).toFixed(1)} Ω</span><br>Δz = <span>${fu(dz,'m')}</span> · λ = <span>${fu(lam,'m')}</span> → <span class="h">${(lam/dz).toFixed(1)} celdas por λ</span><br>desfase por celda: escalera <span>${(th*180/PI).toFixed(2)}°</span>, línea <span>${(bc*dz*180/PI).toFixed(2)}°</span>${att>0?'<br>atenuación por celda <span class="h">'+(8.686*att).toFixed(2)+' dB</span>':''}<br>frecuencia de corte f<sub>c</sub> = <span>${fu(fc,'Hz')}</span>`);
     ft.set(TX`\cos\theta=1-\frac{\omega^2LC\Delta z^2}{2}=${tnz(c,4)}`,att>0?TX`\cos\theta\lt-1:\ \text{onda evanescente},\ \alpha\Delta z=${tnz(att,3)}\ \text{Np}`:TX`\theta=${tnz(th*180/PI,2)}^\circ\ \text{frente a}\ \beta\Delta z=${tnz(bc*dz*180/PI,2)}^\circ`);
   }};
 }});
@@ -1422,7 +1433,7 @@ theory:TX`<p>La constante de propagación y la impedancia característica de una
 observe:['Sin pérdidas, la tensión y la corriente están en fase y avanzan sin atenuarse.','En la línea telefónica a 1 kHz ωL es mucho menor que R: Z₀ es grande y compleja (fase cercana a −45°) y la aproximación de bajas pérdidas falla.','Con R/L = G/C la velocidad y la atenuación no cambian con la frecuencia: las curvas inferiores son planas.'],
 mount({stage,panel}){
   const S={R:1.2,L:250e-9,G:1.26e-5,C:100e-12,f:1e8,t:0};
-  const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Onda en una línea con pérdidas'});
+  const st=new Stage3D(stage,{scale:.9,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Onda en una línea con pérdidas'});
   const pz=new Plot2D(stage,{height:'180px',x:[0,3],y:[-1.15,1.15],xt:'num',xl:'z / λ',title:'v(z,t) (azul) y Z₀·i(z,t) (naranja) con la envolvente e^{−αz}'});
   const pf=new Plot2D(stage,{height:'180px',x:[2,10],y:[0,1.2],xt:'num',xl:'log₁₀ f (Hz)',title:'Dispersión: vp / vp(∞) (azul) y fase de Z₀ / 45° (naranja)'});
   const ft=FTCard(stage,'Constante de propagación e impedancia característica');
@@ -1469,8 +1480,8 @@ theory:TX`${CARGA_SVG(false)}
 <p>La ROE da el módulo de \(\Gamma\) pero no su fase; la fase se deduce de dónde caen los mínimos. Con un cortocircuito, \(\Gamma=-1\): \(V_{\max}=2|V_0^+|\), \(V_{\min}=0\) y la tensión en la carga es nula aunque haya onda en la línea.</p>`,
 observe:['Con la carga adaptada la envolvente es plana: solo hay onda progresiva.','Los máximos de tensión coinciden con mínimos de corriente, y al revés.','Con ZL real y mayor que Z₀ hay un máximo de tensión en la carga; con ZL menor que Z₀, un mínimo.'],
 mount({stage,panel}){
-  const S={Z0:50,R:100,X:0,t:0,show:'total'};
-  const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Línea cargada'});
+  const S={Z0:50,R:100,X:0,t:0,show:'total',f:1e9,vf:.66,Pi:1};
+  const st=new Stage3D(stage,{scale:.9,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Línea cargada'});
   const pv=new Plot2D(stage,{height:'210px',x:[-2,0],y:[-2.1,2.1],xt:'num',xl:'z / λ',title:'Tensión instantánea: incidente, reflejada y total, con la envolvente |V|'});
   const pe=new Plot2D(stage,{height:'180px',x:[-2,0],y:[0,2.1],xt:'num',xl:'z / λ',title:'Ondas estacionarias de tensión |V| (azul) y de corriente Z₀|I| (naranja)'});
   const ft=FTCard(stage,'Coeficiente de reflexión y ROE');
@@ -1479,6 +1490,10 @@ mount({stage,panel}){
   const sR=Slider(sec,{label:'RL',min:0,max:500,step:1,value:S.R,fmt:v=>v>=500?'∞':v+' Ω',on:v=>S.R=v>=500?1e9:v});
   const sX=Slider(sec,{label:'XL',min:-200,max:200,step:1,value:S.X,fmt:v=>v+' Ω',on:v=>S.X=v});
   Btns(sec,LTPRE.map(([n,r,x])=>[n,()=>{S.R=r===50?S.Z0:r;S.X=x;sR.set(S.R>=1e8?500:S.R);sX.set(x);}]));
+  sec=Sec(panel,'Señal y cable');
+  Slider(sec,{label:'Frecuencia',min:6,max:10.5,step:0.01,value:9,fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
+  Slider(sec,{label:'Factor de velocidad',min:0.4,max:1,step:0.01,value:.66,fmt:v=>v.toFixed(2)+' c',on:v=>S.vf=v});
+  Slider(sec,{label:'Potencia incidente',min:-3,max:2,step:0.01,value:0,fmt:v=>fu(10**v,'W'),on:v=>S.Pi=10**v});
   sec=Sec(panel,'Mostrar');
   Seg(sec,{opts:[['ondas','incidente y reflejada'],['total','total']],value:S.show,on:v=>S.show=v});
   const pl=Player(sec,{label:'▶ Animar'});pl.set(true);
@@ -1499,7 +1514,7 @@ mount({stage,panel}){
     pe.hline(1+aG,alpha(COL.ink,.5),[3,3]);pe.hline(1-aG,alpha(COL.ink,.5),[3,3]);
     const RL=aG>1e-9?-20*Math.log10(aG):Infinity;
     pill.set(aG<1e-3?'ok':aG>0.999?'no':'info',aG<1e-3?'Adaptada: no hay onda reflejada':aG>0.999?'Reflexión total: |Γ| = 1':'Desadaptada: onda estacionaria');
-    rd.set(`Γ = <span class="h">${cxP(G,3)}</span><br>ROE S = <span class="h">${isFinite(Sw)?Sw.toFixed(3):'∞'}</span> · RL = <span>${isFinite(RL)?RL.toFixed(2)+' dB':'∞'}</span><br>V<sub>max</sub> = <span>${(1+aG).toFixed(3)}</span>|V₀⁺| · V<sub>min</sub> = <span>${(1-aG).toFixed(3)}</span>|V₀⁺|${dmax!=null?`<br>primer máximo a d = <span>${dmax.toFixed(3)} λ</span>, primer mínimo a d = <span>${dmin.toFixed(3)} λ</span>`:''}`);
+    rd.set(`Γ = <span class="h">${cxP(G,3)}</span><br>ROE S = <span class="h">${isFinite(Sw)?Sw.toFixed(3):'∞'}</span> · RL = <span>${isFinite(RL)?RL.toFixed(2)+' dB':'∞'}</span><br>V<sub>max</sub> = <span>${(1+aG).toFixed(3)}</span>|V₀⁺| · V<sub>min</sub> = <span>${(1-aG).toFixed(3)}</span>|V₀⁺|${dmax!=null?`<br>primer máximo a d = <span>${dmax.toFixed(3)} λ</span>, primer mínimo a d = <span>${dmin.toFixed(3)} λ</span>`:''}<br>λ = <span>${fu(S.vf*C0/S.f,'m')}</span>${dmin!=null?` → el mínimo está a <span class="h">${fu(dmin*S.vf*C0/S.f,'m')}</span> de la carga`:''}<br>a la carga llegan <span class="h">${fu(S.Pi*(1-aG*aG)+1e-18,'W')}</span> y vuelven <span>${fu(S.Pi*aG*aG+1e-18,'W')}</span><br>tensión máxima en la línea = <span>${fu(Math.sqrt(2*S.Pi*S.Z0)*(1+aG),'V')}</span>`);
     ft.set(TX`\Gamma=\frac{Z_L-Z_0}{Z_L+Z_0}=\frac{${cxT([S.R>1e8?Infinity:S.R,S.X],1)}-${S.Z0}}{${cxT([S.R>1e8?Infinity:S.R,S.X],1)}+${S.Z0}}`,TX`\Gamma=${tnz(aG,3)}\,e^{j${tnz(th*180/PI,1)}^\circ},\quad S=\frac{1+|\Gamma|}{1-|\Gamma|}=${isFinite(Sw)?tnz(Sw,3):'\\infty'}`);
   }};
 }});
@@ -1597,8 +1612,8 @@ theory:TX`<h2>1.7.1 Cortocircuito</h2>
 <p>Una línea así terminada (un <b>stub</b>) sintetiza cualquier reactancia: a la frecuencia \(f\), \(X=Z_0\tan\beta d\) equivale a una bobina \(L_{eq}=X/\omega\) si \(X\gt0\), o a un condensador \(C_{eq}=-1/(\omega X)\) si \(X\lt0\).</p>`,
 observe:['En el cortocircuito la tensión de la carga es siempre cero, pero hay onda estacionaria en toda la línea.','Tensión y corriente están en cuadratura en el tiempo y desplazadas λ/4 en el espacio: la potencia media es nula.','Mueve d: un stub en corto de λ/8 es una bobina de reactancia Z₀; uno en abierto de λ/8, un condensador de −Z₀.'],
 mount({stage,panel}){
-  const S={m:'cc',d:0.125,t:0,Z0:50,f:1e9};
-  const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Onda estacionaria en una línea terminada'});
+  const S={m:'cc',d:0.125,t:0,Z0:50,f:1e9,vf:.66};
+  const st=new Stage3D(stage,{scale:.9,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Onda estacionaria en una línea terminada'});
   const pv=new Plot2D(stage,{height:'190px',x:[-1.5,0],y:[-2.1,2.1],xt:'num',xl:'z / λ',title:'v(z,t) (azul) y Z₀ i(z,t) (naranja) con sus envolventes'});
   const px=new Plot2D(stage,{height:'190px',x:[0,1],y:[-4,4],xt:'num',xl:'d / λ',title:'Reactancia de entrada Xin/Z₀'});
   const ft=FTCard(stage,'Impedancia de entrada');
@@ -1606,7 +1621,10 @@ mount({stage,panel}){
   Seg(sec,{opts:[['cc','cortocircuito'],['ca','circuito abierto']],value:S.m,on:v=>S.m=v});
   sec=Sec(panel,'Stub');
   const sd=Slider(sec,{label:'Longitud d',min:0.005,max:0.995,step:0.001,value:S.d,fmt:v=>v.toFixed(3)+' λ',on:v=>S.d=v});
-  Slider(sec,{label:'Frecuencia (para L y C equivalentes)',min:6,max:10,step:0.01,value:9,fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
+  Slider(sec,{label:'Z₀ de la línea',min:25,max:150,step:1,value:50,fmt:v=>v+' Ω',on:v=>S.Z0=v});
+  Slider(sec,{label:'Frecuencia',min:6,max:10.5,step:0.01,value:9,fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
+  Slider(sec,{label:'Factor de velocidad',min:0.4,max:1,step:0.01,value:.66,fmt:v=>v.toFixed(2)+' c',on:v=>S.vf=v});
+  Btns(sec,[['λ/8',()=>{S.d=.125;sd.set(.125);}],['λ/4',()=>{S.d=.25;sd.set(.25);}],['3λ/8',()=>{S.d=.375;sd.set(.375);}],['λ/2',()=>{S.d=.5;sd.set(.5);}]]);
   const pl=Player(sec,{label:'▶ Animar'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--re','tensión'],['--im','corriente'],['--hl','longitud del stub']]);
   return {frame(dt){
@@ -1615,7 +1633,7 @@ mount({stage,panel}){
     const v=z=>cc?2*Math.sin(TAU*z)*Math.sin(w):2*Math.cos(TAU*z)*Math.cos(w);// z en λ (≤ 0)
     const i=z=>cc?2*Math.cos(TAU*z)*Math.cos(w):2*Math.sin(TAU*z)*Math.sin(w);
     st.begin(dt);const Lz=1.5;tline3(st,{V:u=>v(-Lz+Lz*u),I:u=>i(-Lz+Lz*u),load:cc?'cc':'ca',n:60});
-    const xd=2.2-(4.6)*S.d/Lz;if(S.d<=Lz)st.line([xd,0.85,0],[2.2,0.85,0],COL.hl,3);
+    const xd=2.05-4.4*S.d/Lz;if(S.d<=Lz){st.line([xd,-.86,0],[2.05,-.86,0],COL.hl,3.4);for(const q of [xd,2.05])st.line([q,-.94,0],[q,-.78,0],COL.hl,3);st.quad([xd,-.62,-.3],[xd,.62,-.3],[xd,.62,.3],[xd,-.62,.3],COL.hl,{a:.22,flat:true},[1,0,0]);st.text([(xd+2.05)/2,-1.02,0],'d',COL.ink);}
     pv.begin();const a=[],b=[],ea=[],eb=[];for(let z=-1.5;z<=0.0001;z+=0.004){a.push([z,v(z)]);b.push([z,i(z)]);ea.push([z,2*Math.abs(cc?Math.sin(TAU*z):Math.cos(TAU*z))]);eb.push([z,2*Math.abs(cc?Math.cos(TAU*z):Math.sin(TAU*z))]);}
     pv.curve(ea,alpha(COL.re,.4),1,[4,3]);pv.curve(ea.map(([z,y])=>[z,-y]),alpha(COL.re,.4),1,[4,3]);pv.curve(eb,alpha(COL.im,.4),1,[4,3]);pv.curve(a,COL.re,2.3);pv.curve(b,COL.im,2,[6,3]);pv.vline(-S.d,COL.hl,[4,3],1.6);
     px.begin();const q=[];for(let d=0;d<=1;d+=0.002){const t=Math.tan(TAU*d);q.push([d,cc?t:-1/t]);}
@@ -1624,8 +1642,8 @@ mount({stage,panel}){
     const X=cc?S.Z0*Math.tan(TAU*S.d):-S.Z0/Math.tan(TAU*S.d);px.vline(S.d,COL.hl,[4,3],1.6);px.dot(S.d,clamp(X/S.Z0,-4,4),COL.ink,5);
     const wf=TAU*S.f,eq=Math.abs(X)>1e5?'circuito abierto':Math.abs(X)<1e-3?'cortocircuito':X>0?'bobina L = '+fu(X/wf,'H'):'condensador C = '+fu(-1/(wf*X),'F');
     pill.set('info',X>0?'Entrada inductiva':'Entrada capacitiva');
-    rd.set(`Γ = <span>${G}</span> · S = <span>∞</span><br>X<sub>in</sub> = <span class="h">${Math.abs(X)>1e5?'∞':X.toFixed(2)} Ω</span><br>equivale a: <span class="h">${eq}</span> a ${fu(S.f,'Hz')}`);
-    ft.set(cc?TX`Z_{in}=jZ_0\tan\beta d=j\,50\tan(${tnz(360*S.d,1)}^\circ)`:TX`Z_{in}=-jZ_0\cot\beta d=-j\,50\cot(${tnz(360*S.d,1)}^\circ)`,TX`Z_{in}=j\,${Math.abs(X)>1e5?'\\infty':tnz(X,2)}\ \Omega`);
+    rd.set(`Γ = <span>${G}</span> · S = <span>∞</span><br>X<sub>in</sub> = <span class="h">${Math.abs(X)>1e5?'∞':X.toFixed(2)} Ω</span><br>equivale a: <span class="h">${eq}</span> a ${fu(S.f,'Hz')}<br>longitud física d = <span>${fu(S.d*S.vf*C0/S.f,'m')}</span>`);
+    ft.set(cc?TX`Z_{in}=jZ_0\tan\beta d=j\,${S.Z0}\tan(${tnz(360*S.d,1)}^\circ)`:TX`Z_{in}=-jZ_0\cot\beta d=-j\,${S.Z0}\cot(${tnz(360*S.d,1)}^\circ)`,TX`Z_{in}=j\,${Math.abs(X)>1e5?'\\infty':tnz(X,2)}\ \Omega`);
   }};
 }});
 
@@ -1721,8 +1739,8 @@ theory:TX`<p>Los coeficientes de reflexión también actúan en el dominio del t
 <p>Un <b>reflectómetro en el dominio del tiempo</b> (TDR) mide el eco en la entrada: el retardo da la distancia a la discontinuidad, \(d=v_pt/2\), y el signo y el tamaño del eco dicen qué es (un corte, un cortocircuito, un empalme mal hecho). Con un escalón la tensión acaba en el valor de continua \(V_g\frac{R_L}{R_g+R_L}\) tras varias idas y vueltas. Este laboratorio es un complemento: no aparece en los apuntes, pero usa sus mismos coeficientes.</p>`,
 observe:['Con la carga adaptada el pulso se absorbe y no hay eco.','En cortocircuito el eco vuelve invertido; en circuito abierto vuelve con el mismo signo.','Con un escalón y ambos extremos desadaptados la tensión de la carga se acerca a su valor final a escalones.'],
 mount({stage,panel}){
-  const S={Rg:50,RL:1e9,Z0:50,mode:'pulso',t:0,len:100};
-  const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Pulso en una línea'});
+  const S={Rg:50,RL:1e9,Z0:50,mode:'pulso',t:0,len:100,vp:2e8,Vg:1};
+  const st=new Stage3D(stage,{scale:.9,views:{'3d':['3D',-0.5,-0.3,1],front:['De frente',0,0,0]},label:'Pulso en una línea'});
   const pz=new Plot2D(stage,{height:'180px',x:[0,1],y:[-1.3,1.3],xt:'num',xl:'z / l',title:'Tensión a lo largo de la línea en el instante actual (en unidades de Vg)'});
   const pt=new Plot2D(stage,{height:'190px',x:[0,8],y:[-1.3,1.3],xt:'num',xl:'t / T',title:'Tensión en la entrada (azul, el TDR) y en la carga (naranja)'});
   const ft=FTCard(stage,'Coeficientes en los extremos');
@@ -1731,7 +1749,11 @@ mount({stage,panel}){
   const sl=Slider(sec,{label:'RL',min:0,max:300,step:1,value:300,fmt:v=>v>=300?'∞':v+' Ω',on:v=>S.RL=v>=300?1e9:v});
   Btns(sec,[['Abierto',()=>{S.RL=1e9;sl.set(300);}],['Corto',()=>{S.RL=0;sl.set(0);}],['Adaptada',()=>{S.RL=S.Z0;sl.set(S.Z0);}],['Ambos desadaptados',()=>{S.Rg=10;S.RL=200;sg.set(10);sl.set(200);}]]);
   Seg(sec,{opts:[['pulso','pulso'],['escalon','escalón']],value:S.mode,on:v=>{S.mode=v;S.t=0;}});
-  Slider(sec,{label:'Longitud del cable (vp = 2·10⁸ m/s)',min:1,max:500,step:1,value:S.len,fmt:v=>v+' m',on:v=>S.len=v});
+  sec=Sec(panel,'Cable');
+  Slider(sec,{label:'Z₀',min:25,max:150,step:1,value:50,fmt:v=>v+' Ω',on:v=>S.Z0=v});
+  Slider(sec,{label:'Longitud',min:1,max:500,step:1,value:S.len,fmt:v=>v+' m',on:v=>S.len=v});
+  Slider(sec,{label:'Factor de velocidad',min:0.4,max:1,step:0.01,value:.67,fmt:v=>v.toFixed(2)+' c',on:v=>S.vp=v*C0});
+  Slider(sec,{label:'Amplitud del generador Vg',min:0.1,max:20,step:0.1,value:1,fmt:v=>v.toFixed(1)+' V',on:v=>S.Vg=v});
   const pl=Player(sec,{label:'▶ Lanzar'});pl.set(true);
   Btns(sec,[['↺ Reiniciar',()=>{S.t=0;}]]);
   const rd=Read(sec);Legend(sec,[['--re','tensión'],['--im','tensión en la carga']]);
@@ -1744,9 +1766,9 @@ mount({stage,panel}){
     pz.begin();const a=[];for(let z=0;z<=1;z+=0.0025)a.push([z,v(z,S.t)]);pz.fill(a,alpha(COL.re,.12));pz.curve(a,COL.re,2.3);
     pt.begin();const b=[],c=[];for(let t=0;t<=8;t+=0.01){b.push([t,v(0,t)]);c.push([t,v(1,t)]);}pt.curve(c,COL.im,1.8);pt.curve(b,COL.re,2.2);pt.vline(S.t,COL.ink,[4,3]);
     if(S.mode==='escalon'){const vf=S.RL>1e8?1:S.RL/(S.Rg+S.RL);pt.hline(vf,alpha(COL.hl,.9),[5,4],1.4);}
-    const T=S.len/2e8;
-    rd.set(`V₁ = <span>${V1.toFixed(3)}</span> V<sub>g</sub><br>Γ<sub>L</sub> = <span class="h">${GL.toFixed(3)}</span> · Γ<sub>g</sub> = <span class="h">${Gg.toFixed(3)}</span><br>T = l/v<sub>p</sub> = <span>${fu(T,'s')}</span> · el eco llega a la entrada en 2T = <span>${fu(2*T,'s')}</span><br>tiempo actual: <span>${fu(S.t*T,'s')}</span>`);
-    ft.set(TX`\Gamma_L=\frac{R_L-Z_0}{R_L+Z_0}=${tnz(GL,3)},\quad \Gamma_g=\frac{R_g-Z_0}{R_g+Z_0}=${tnz(Gg,3)}`,TX`d=\frac{v_p\,t_{eco}}{2}=\frac{2\cdot10^8\cdot${tsci(2*T,3)}}{2}=${tnz(S.len,0)}\ \text{m}`);
+    const T=S.len/S.vp;
+    rd.set(`primer pulso V₁ = <span>${fu(V1*S.Vg,'V')}</span><br>Γ<sub>L</sub> = <span class="h">${GL.toFixed(3)}</span> · Γ<sub>g</sub> = <span class="h">${Gg.toFixed(3)}</span><br>T = l/v<sub>p</sub> = <span>${fu(T,'s')}</span> · el eco llega a la entrada en 2T = <span>${fu(2*T,'s')}</span><br>tiempo actual: <span>${fu(S.t*T,'s')}</span>`);
+    ft.set(TX`\Gamma_L=\frac{R_L-Z_0}{R_L+Z_0}=${tnz(GL,3)},\quad \Gamma_g=\frac{R_g-Z_0}{R_g+Z_0}=${tnz(Gg,3)}`,TX`d=\frac{v_p\,t_{eco}}{2}=\frac{${tsci(S.vp,2)}\cdot${tsci(2*T,3)}}{2}=${tnz(S.len,0)}\ \text{m}`);
   }};
 }});
 
@@ -1802,27 +1824,30 @@ theory:TX`<p>Una línea de dos conductores propaga una onda <b>TEM</b>: \(\vec E
 <p>En las planares el campo eléctrico se «desborda» por los bordes de la pista. Con dieléctricos de \(\varepsilon_r\) alta el desbordamiento y las pérdidas por radiación se reducen.</p>`,
 observe:['En el coaxial el campo eléctrico es más intenso cerca del conductor interior (cae como 1/r).','En la microstrip parte de las líneas de E sale al aire por encima de la pista: por eso εe es menor que εr.','E y H se cortan siempre en ángulo recto, como en una onda plana.'],
 mount({stage,panel}){
-  const S={g:'coax',w:0.35,er:2.25,t:0};
+  const S={g:'coax',w:0.35,er:2.25,t:0,sh:'ambos'};
   const st=new Stage3D(stage,{scale:1.05,views:{'3d':['3D',-0.75,-0.3,1],front:['Sección',-PI/2,0,0],side:['De lado',0,0,0]},label:'Campos en la sección de la línea'});
   const ft=FTCard(stage,'Impedancia característica aproximada');
   let sec=Sec(panel,'Geometría');
-  Seg(sec,{opts:GEOS,value:S.g,on:v=>{S.g=v;sw.show(v==='stripline'||v==='microstrip'||v==='coplanar');}});
-  const sw=Slider(sec,{label:'Anchura de la pista',min:0.1,max:0.8,step:0.01,value:S.w,fmt:v=>v.toFixed(2),on:v=>S.w=v});sw.show(false);
+  Seg(sec,{opts:GEOS,value:S.g,on:v=>{S.g=v;sw.set(S.w);sw.show(v==='stripline'||v==='microstrip'||v==='coplanar');}});
+  const sw=Slider(sec,{label:'Anchura de la pista',min:0.1,max:0.8,step:0.01,value:S.w,fmt:v=>S.g==='microstrip'?'W/d = '+(v*2/.45).toFixed(2):S.g==='stripline'?'W/b = '+(v*2/1.4).toFixed(2):'W/s = '+(v*1.2/.18).toFixed(2),on:v=>S.w=v});sw.show(false);
   Slider(sec,{label:'εr del dieléctrico',min:1,max:12,step:0.05,value:S.er,fmt:v=>v.toFixed(2),on:v=>S.er=v});
+  Seg(sec,{opts:[['E','solo E'],['H','solo H'],['ambos','E y H']],value:'ambos',on:v=>S.sh=v});
   const pl=Player(sec,{label:'▶ Propagar'});pl.set(true);
-  const rd=Read(sec);Legend(sec,[['--re','campo E'],['--im','campo H'],['--hl','dieléctrico']]);
+  const rd=Read(sec);Legend(sec,[['--re','campo E'],['--im','campo H']]);
   return {frame(dt){
     if(pl.playing)S.t+=dt*TAU*0.3;
     const L=geoLines(S.g,S);st.begin(dt);
     const W=(u,v,x)=>[x,v,u];// sección (u,v) en el plano yz, avance por x
-    const xs=[-2.2,-1.1,0,1.1,2.2];
-    // conductores extruidos
-    for(const c of L.C){for(const x of [-2.4,2.4])st.poly(c.map(([u,v])=>W(u,v,x)),COL.ink,1.6);const step=Math.max(1,Math.floor(c.length/8));for(let i=0;i<c.length;i+=step)st.line(W(c[i][0],c[i][1],-2.4),W(c[i][0],c[i][1],2.4),alpha(COL.ink,.25),1);}
-    if(L.D)st.poly([...L.D,L.D[0]].map(([u,v])=>W(u,v,2.4)),alpha(COL.hl,.5),1,null,alpha(COL.hl,.12));
+    const xs=[-1.7,-.75,.2,1.15,2.1];const A=-2.4,B=2.4,g=S.g,dc=mixc(rgba(MAT.pe),rgba(g==='coax'||g==='bifilar'?MAT.pe:MAT.fr4),.75),m1={metal:1};
+    if(g==='coax'){st.shell(A,B,.85,.92,MAT.cobre,{metal:1,a0:1.02*PI,a1:2.48*PI});st.shell(A,B,.92,1,MAT.negro,{a0:1.02*PI,a1:2.48*PI});st.tube([A-.25,0,0],[B+.1,0,0],.22,MAT.cobre,m1);st.shell(A+.01,B-.01,.22,.835,dc,{a:.16,outer:true});}
+    else if(g==='bifilar'){for(const u of [-.55,.55]){st.tube([A-.2,0,u],[B+.1,0,u],.13,MAT.cobre,m1);st.shell(A,B,0,0.001,MAT.pe,{a:0});}for(let x=A+.2;x<B;x+=1.15)st.box(x,-.09,-.5,x+.09,.09,.5,MAT.pe,{a:.75});}
+    else if(g==='stripline'){const w=S.w;st.box(A,-.78,-1.3,B,-.7,1.3,MAT.cobre,m1);st.box(A,.7,-1.3,B,.78,1.3,MAT.cobre,{metal:1,a:.3});st.box(A,-.7,-1.3,B,.7,1.3,dc,{a:.13});st.box(A-.12,-.025,-w,B+.06,.025,w,MAT.cobre,m1);}
+    else if(g==='microstrip'){const w=S.w;st.box(A,-.58,-1.3,B,-.5,1.3,MAT.cobre,m1);st.box(A,-.5,-1.3,B,-.05,1.3,dc,{a:.3,edge:alpha(COL.ink,.18)});st.box(A,-.05,-w,B,0,w,MAT.cobre,m1);}
+    else{const w=S.w*.6,q=.18;st.box(A,-.6,-1.3,B,-.02,1.3,dc,{a:.35,edge:alpha(COL.ink,.18)});st.box(A,-.02,-w,B,.03,w,MAT.cobre,m1);st.box(A,-.02,w+q,B,.03,1.3,MAT.cobre,m1);st.box(A,-.02,-1.3,B,.03,-w-q,MAT.cobre,m1);}
     for(const x of xs){const a=Math.cos(S.t-TAU*(x+2.4)/2.4);const ae=Math.abs(a);if(ae<0.08)continue;
-      for(const e of L.E){const pts=e.filter(p=>p);if(pts.length<2)continue;st.poly(pts.map(([u,v])=>W(u,v,x)),alpha(COL.re,0.15+0.75*ae),1.2+ae);
-        const m=Math.floor(pts.length/2),p0=a>0?pts[m]:pts[Math.min(pts.length-1,m+1)],p1=a>0?pts[Math.min(pts.length-1,m+1)]:pts[m];if(p0&&p1&&(p0[0]!==p1[0]||p0[1]!==p1[1]))arrow3(st,W(p0[0],p0[1],x),W(p0[0]+(p1[0]-p0[0])*1.01,p0[1]+(p1[1]-p0[1])*1.01,x),alpha(COL.re,0.2+0.7*ae),1.2,6);}
-      for(const hh of L.H){if(hh.length<2)continue;st.poly(hh.map(([u,v])=>W(u,v,x)),alpha(COL.im,0.12+0.6*ae),1+ae*0.8);}}
+      if(S.sh!=='H')for(const e of L.E){const pts=e.filter(p=>p);if(pts.length<2)continue;st.poly(pts.map(([u,v])=>W(u,v,x)),alpha(COL.re,0.25+0.7*ae),1.3+ae);
+        const m=Math.floor(pts.length/2),p0=a>0?pts[m]:pts[Math.min(pts.length-1,m+1)],p1=a>0?pts[Math.min(pts.length-1,m+1)]:pts[m];if(p0&&p1&&(p0[0]!==p1[0]||p0[1]!==p1[1]))arrow3(st,W(p0[0],p0[1],x),W(p0[0]+(p1[0]-p0[0])*1.01,p0[1]+(p1[1]-p0[1])*1.01,x),alpha(COL.re,0.3+0.7*ae),1.8,8);}
+      if(S.sh!=='E')for(const hh of L.H){if(hh.length<2)continue;st.poly(hh.map(([u,v])=>W(u,v,x)),alpha(COL.im,0.2+0.75*ae),1.4+ae);const i=Math.floor(hh.length*.3),j=a>0?i+1:i-1;if(hh[i]&&hh[j])arrow3(st,W(...hh[i],x),W(hh[i][0]+(hh[j][0]-hh[i][0])*1.6,hh[i][1]+(hh[j][1]-hh[i][1])*1.6,x),alpha(COL.im,.3+.7*ae),1.6,8);}}
     arrow3(st,[-2.6,-1.15,0],[2.7,-1.15,0],alpha(COL.ink,.5),1.2,8);st.text([2.85,-1.15,0],'z',COL.ink);
     const Z0=geoZ0(S.g,S);const ee=S.g==='microstrip'?msZ0(S.w*2/0.45,S.er).ee:S.g==='coplanar'?(S.er+1)/2:S.er;
     rd.set(`Z₀ ≈ <span class="h">${Z0.toFixed(1)} Ω</span><br>ε<sub>e</sub> = <span>${ee.toFixed(3)}</span> → v<sub>p</sub> = c/√ε<sub>e</sub> = <span>${fsci(C0/Math.sqrt(ee),3)} m/s</span><br>${S.g==='microstrip'||S.g==='coplanar'?'modo cuasi-TEM (medio inhomogéneo)':'modo TEM puro (medio homogéneo)'}`);
@@ -1832,7 +1857,7 @@ mount({stage,panel}){
 }});
 
 // ---------- microstrip y stripline: análisis y síntesis
-mod({id:'microstrip',tema:2,sec:'§2.2',title:'Diseño de microstrip y stripline',is3d:false,
+mod({id:'microstrip',tema:2,sec:'§2.2',title:'Diseño de microstrip y stripline',is3d:true,
 short:'Calculadora de impedancia característica y permitividad efectiva a partir de la geometría, y al revés: la anchura de pista para una Z₀ dada. Pérdidas en el dieléctrico y en los conductores.',
 theory:TX`<h2>2.1 Stripline</h2>
 <p>Pista de anchura \(W\) entre dos planos separados \(b\), con dieléctrico homogéneo: TEM pura, \(\beta=\sqrt{\varepsilon_r}k_0\) y \(Z_0=\sqrt{L/C}=1/(v_pC)\). Una aproximación cerrada es</p>
@@ -1851,6 +1876,7 @@ theory:TX`<h2>2.1 Stripline</h2>
 observe:['A igual W/d, más εr da menos Z₀ (más capacidad).','En FR-4 (εr = 4.4) una pista de 50 Ω mide casi el doble de ancho que el sustrato.','La permitividad efectiva tiende a εr con pistas anchas y a (εr + 1)/2 con pistas estrechas.'],
 mount({stage,panel}){
   const S={t:'ms',er:4.4,Wd:1.9,Z0t:50,d:1.6,f:2.4e9,td:0.02};
+  const st=new Stage3D(stage,{height:'min(48vh,400px)',scale:1.05,views:{'3d':['3D',-0.75,-0.38,1],front:['Sección',-PI/2,0,0],top:['Desde arriba',0,-PI/2,0]},label:'Pista sobre sustrato'});
   const pc=new Plot2D(stage,{height:'260px',x:[-1,1.3],y:[0,200],xt:'num',xl:'log₁₀ (W/d)',title:'Z₀ frente a la relación de aspecto para varios εr'});
   const ft=FTCard(stage,'Análisis');
   let sec=Sec(panel,'Tecnología');
@@ -1866,10 +1892,20 @@ mount({stage,panel}){
   Btns(sec,[['Calcular W para esa Z₀',()=>{const r=S.t==='ms'?msWd(S.Z0t,S.er):slWb(S.Z0t,S.er);if(r>0){S.Wd=r;sw.set(Math.log10(r));}}]]);
   Slider(sec,{label:'Frecuencia',min:8,max:10.5,step:0.01,value:Math.log10(S.f),fmt:v=>fu(10**v,'Hz'),on:v=>S.f=10**v});
   const rd=Read(sec);Legend(sec,[['--re','εr actual'],['--mu','εr = 1, 2.2, 4.4, 10.2']]);
-  return {frame(){
+  // placa a escala real: d, W y λg guardan su proporción
+  const board=dt=>{S.tt=(S.tt||0)+dt*TAU*.3;st.begin(dt);const ms=S.t==='ms',W=S.Wd*S.d,ee=ms?msZ0(S.Wd,S.er).ee:S.er,lg=C0/(S.f*Math.sqrt(ee))*1e3;
+    const wid=Math.max(W*2.4,S.d*5,4),len=Math.min(lg*1.25,wid*2.4),k=Math.min(3.9/len,2.1/wid),X=len*k/2,Z=wid*k/2,D=S.d*k,w=W*k/2,t=Math.max(.02,.035*k),y0=-D/2,y1=D/2,M={metal:1};
+    const sub=S.er>8?MAT.alumina:S.er<2.6?MAT.ptfe:MAT.fr4;
+    st.box(-X,y0-t,-Z,X,y0,Z,MAT.cobre,M);
+    if(ms){st.box(-X,y0,-Z,X,y1,Z,sub,{});st.box(-X,y1,-w,X,y1+t,w,MAT.cobre,M);}
+    else{st.box(-X,y0,-Z,X,y1,Z,sub,{a:.35,edge:alpha(COL.ink,.2)});st.box(-X,-t/2,-w,X,t/2,w,MAT.cobre,M);st.box(-X,y1,-Z,X,y1+t,Z,MAT.cobre,{metal:1,a:.3});}
+    const yt=ms?y1+t+.004:t/2+.004;st.surf(60,1,(u,v)=>[[-X+2*X*u,yt,-w+2*w*v],fieldCol(Math.cos(S.tt-TAU*len*u/lg),.85,.05)]);
+    if(lg/4*k<2*X){const a=-X,b=a+lg/4*k,z=-w-.12,y=ms?y1+.05:y1+t+.06;st.line([a,y,z],[b,y,z],COL.hl,3);for(const q of [a,b])st.line([q,y,z-.06],[q,y,z+.06],COL.hl,3);st.text([(a+b)/2,y+.02,z-.2],'λg/4 = '+fu(lg/4e3,'m',1),COL.ink);}
+    st.text([-X-.05,ms?y1+t+.16:t/2+.02,0],'W = '+W.toFixed(2)+' mm',COL.ink,'right');st.text([X+.12,0,Z],'d = '+S.d.toFixed(2)+' mm',COL.ink,'left');};
+  return {frame(dt){board(dt);
     const ms=S.t==='ms',Zf=(wd,er)=>ms?msZ0(wd,er).Z0:slZ0(wd,er);
     pc.o.title=(ms?'Microstrip':'Stripline')+': Z₀ frente a log₁₀ (W/'+(ms?'d':'b')+') para varios εr';pc.begin();
-    for(const er of [1,2.2,4.4,10.2]){const q=[];for(let l=-1;l<=1.3;l+=0.01)q.push([l,Zf(10**l,er)]);pc.curve(q,alpha(COL.mu,.7),1.2);pc.label(1.28,Zf(10**1.28,er)+6,'εr '+er,COL.mu,'right');}
+    for(const er of [1,2.2,4.4,10.2]){const q=[];for(let l=-1;l<=1.3;l+=0.01)q.push([l,Zf(10**l,er)]);pc.curve(q,alpha(COL.mu,.7),1.2);pc.label(er<2?.32:er<3?.02:-.55,Zf(10**(er<2?.32:er<3?.02:-.55),er)+9,'εr '+er,COL.mu,'left');}
     const q=[];for(let l=-1;l<=1.3;l+=0.01)q.push([l,Zf(10**l,S.er)]);pc.curve(q,COL.re,2.4);
     const Z0=Zf(S.Wd,S.er),ee=ms?msZ0(S.Wd,S.er).ee:S.er;pc.vline(Math.log10(S.Wd),COL.ink,[4,3]);pc.hline(S.Z0t,alpha(COL.hl,.9),[5,4],1.4);pc.dot(Math.log10(S.Wd),Z0,COL.re,6);
     const W=S.Wd*S.d*1e-3,k0=TAU*S.f/C0,Rs=Math.sqrt(TAU*S.f*MU0/(2*5.8e7));
@@ -1893,7 +1929,7 @@ theory:TX`<p>En un coaxial de radios \(a\) (vivo) y \(b\) (malla), con corriente
 <p>\(Z_0\) solo depende del cociente \(b/a\), no del tamaño del cable. Pero las pérdidas en los conductores sí bajan con cables más gruesos (\(R_s\) se reparte en más superficie). Para un radio exterior fijo, \(\alpha_c\) es mínima con \(b/a\approx3.59\), que en aire da 77 Ω; la potencia máxima antes de la ruptura del dieléctrico se obtiene con 30 Ω. El estándar de 50 Ω es un compromiso entre los dos.</p>`,
 observe:['Los campos son más intensos junto al conductor interior: E y H caen como 1/ρ.','Al duplicar los dos radios Z₀ no cambia, pero la atenuación de los conductores se reduce a la mitad.','La curva de αc frente a b/a tiene su mínimo cerca de 3.6, independientemente del material.'],
 mount({stage,panel}){
-  const S={a:0.45,b:1.47,er:2.25,td:0.0002,f:1e8,t:0};
+  const S={a:0.45,b:1.47,er:2.25,td:0.0002,f:1e8,t:0,map:false,V:100};
   const st=new Stage3D(stage,{scale:1,views:{'3d':['3D',-0.75,-0.3,1],front:['Sección',-PI/2,0,0]},label:'Línea coaxial'});
   const pa=new Plot2D(stage,{height:'190px',x:[1.2,10],y:[0,2.5],xt:'num',xl:'b / a',title:'αc relativa (b fijo): mínimo en b/a ≈ 3.59'});
   const ft=FTCard(stage,'Parámetros del coaxial');
@@ -1907,6 +1943,8 @@ mount({stage,panel}){
   sec=Sec(panel,'Cables comerciales');
   Btns(sec,COAX.map(([n,a,b,er,td])=>[n,()=>{S.a=a;S.b=b;S.er=er;S.td=td;s1.set(a);s2.set(b);s3.set(er);s4.set(td);}]));
   const pl=Player(sec,{label:'▶ Propagar'});pl.set(true);
+  Check(sec,' Mapa de color del campo E',false,v=>S.map=v);
+  sec=Sec(panel,'Resultados');Slider(sec,{label:'Tensión de pico en el cable',min:0,max:4,step:0.01,value:2,fmt:v=>fu(10**v,'V'),on:v=>S.V=10**v});
   const rd=Read(sec);Legend(sec,[['--re','campo E (radial)'],['--im','campo H (circular)'],['--hl','dieléctrico']]);
   return {frame(dt){
     if(pl.playing)S.t+=dt*TAU*0.3;
@@ -1914,13 +1952,17 @@ mount({stage,panel}){
     const L=MU0/TAU*lr,C=TAU*eps/lr,R=Rs/TAU*(1/a+1/b),G=TAU*w*eps*S.td/lr,Z0=Math.sqrt(L/C),ac=R/(2*Z0),ad=G*Z0/2,be=w*Math.sqrt(L*C);
     st.begin(dt);const sc=0.9/S.b,ra=S.a*sc,rb=0.9;const W=(u,v,x)=>[x,v,u];
     const ring=(r,x)=>{const q=[];for(let k=0;k<=48;k++){const t=TAU*k/48;q.push(W(r*Math.cos(t),r*Math.sin(t),x));}return q;};
-    for(const x of [-2.4,2.4]){st.poly(ring(ra,x),COL.ink,2,null,alpha(COL.ink,.25));st.poly(ring(rb,x),COL.ink,2);st.poly(ring(rb+0.06,x),alpha(COL.ink,.6),1.2);}
-    for(let k=0;k<8;k++){const t=TAU*k/8;st.line(W(rb*Math.cos(t),rb*Math.sin(t),-2.4),W(rb*Math.cos(t),rb*Math.sin(t),2.4),alpha(COL.ink,.18),1);st.line(W(ra*Math.cos(t),ra*Math.sin(t),-2.4),W(ra*Math.cos(t),ra*Math.sin(t),2.4),alpha(COL.ink,.4),1.2);}
-    for(const x of [-1.8,-0.9,0,0.9,1.8]){const amp=Math.cos(S.t-TAU*(x+2.4)/2.4);if(Math.abs(amp)<0.08)continue;
-      for(let k=0;k<12;k++){const t=TAU*k/12;for(const rr of [0.33,0.62,0.9]){const r=ra+(rb-ra)*rr*0.85,len=0.12*amp*ra/r*2.2;const p=[r*Math.cos(t),r*Math.sin(t)];if(Math.abs(len)>0.01)arrow3(st,W(p[0],p[1],x),W(p[0]+len*Math.cos(t),p[1]+len*Math.sin(t),x),alpha(COL.re,.3+0.6*Math.abs(amp)),1.3,5);}}
+    // cable pelado por capas: cubierta, malla, dieléctrico y conductor interior
+    {const c0=1.02*PI,c1=2.48*PI;st.shell(.9,2.4,rb+.07,rb+.17,MAT.negro);st.shell(-1.9,.9,rb+.07,rb+.17,MAT.negro,{a0:c0,a1:c1});
+     st.shell(.6,2.4,rb,rb+.07,MAT.acero,{metal:1});st.shell(-2.15,.6,rb,rb+.07,MAT.acero,{metal:1,a0:c0,a1:c1});
+     for(let k=0;k<22;k++){const q0=[],q1=[];for(let i=0;i<=5;i++){const x=.62+.27*i/5,t=TAU*k/22+i*.11,t2=TAU*k/22-i*.11,r=rb+.078;q0.push([x,r*Math.sin(t),r*Math.cos(t)]);q1.push([x,r*Math.sin(t2),r*Math.cos(t2)]);}st.poly(q0,'#8b919b',1.6);st.poly(q1,'#d7dbe1',1.6);}
+     st.shell(-2.35,2.4,ra,rb*.985,S.er<1.05?MAT.vidrio:MAT.pe,{a:S.er<1.05?.05:.2,outer:true});st.tube([-2.75,0,0],[2.4,0,0],ra,MAT.cobre,{metal:1});}
+    if(S.map){const NR=8;for(const x of [-2.3,-1.15,0]){const amp=Math.cos(S.t-TAU*(x+2.4)/2.4);st.surf(36,NR,(u,v)=>{const r=ra+(rb-ra)*v,t=TAU*u;return [W(r*Math.cos(t),r*Math.sin(t),x),fieldCol(amp*ra/r,.85,.02)];});}}
+    for(const x of S.map?[]:[-1.9,-1.15,-0.4,0.35]){const amp=Math.cos(S.t-TAU*(x+2.4)/2.4);if(Math.abs(amp)<0.08)continue;
+      for(let k=0;k<12;k++){const t=TAU*k/12;for(const rr of [0.33,0.62,0.9]){const r=ra+(rb-ra)*rr*0.85,len=0.12*amp*ra/r*2.2;const p=[r*Math.cos(t),r*Math.sin(t)];if(Math.abs(len)>0.01)arrow3(st,W(p[0],p[1],x),W(p[0]+len*Math.cos(t),p[1]+len*Math.sin(t),x),alpha(COL.re,.4+0.6*Math.abs(amp)),1.9,8);}}
       for(const rr of [0.25,0.55,0.85]){const r=ra+(rb-ra)*rr;st.poly(ring(r,x),alpha(COL.im,(0.15+0.65*Math.abs(amp))*Math.min(1,ra/r*1.6)),1+Math.abs(amp));}}
     pa.begin();const q=[];const f0=x=>(1+x)/Math.log(x);const fmin=f0(3.5911);for(let x=1.2;x<=10;x+=0.02)q.push([x,f0(x)/fmin]);pa.curve(q,COL.re,2.2);pa.vline(3.5911,alpha(COL.hl,.9),[5,4],1.4);pa.dot(Math.min(10,S.b/S.a),Math.min(2.5,f0(S.b/S.a)/fmin),COL.ink,5);
-    rd.set(`b/a = <span>${(S.b/S.a).toFixed(3)}</span> → Z₀ = <span class="h">${Z0.toFixed(2)} Ω</span><br>L = <span>${fu(L,'H/m')}</span> · C = <span>${fu(C,'F/m')}</span><br>R = <span>${fsci(R,3)} Ω/m</span> · G = <span>${fsci(G,3)} S/m</span><br>α<sub>c</sub> = <span>${(868.6*ac).toFixed(2)} dB/100 m</span> · α<sub>d</sub> = <span>${(868.6*ad).toFixed(2)} dB/100 m</span><br>v<sub>p</sub> = <span>${fsci(w/be,3)} m/s</span> (${(100/Math.sqrt(S.er)).toFixed(1)} % de c)`);
+    rd.set(`b/a = <span>${(S.b/S.a).toFixed(3)}</span> → Z₀ = <span class="h">${Z0.toFixed(2)} Ω</span><br>L = <span>${fu(L,'H/m')}</span> · C = <span>${fu(C,'F/m')}</span><br>R = <span>${fsci(R,3)} Ω/m</span> · G = <span>${fsci(G,3)} S/m</span><br>α<sub>c</sub> = <span>${(868.6*ac).toFixed(2)} dB/100 m</span> · α<sub>d</sub> = <span>${(868.6*ad).toFixed(2)} dB/100 m</span><br>v<sub>p</sub> = <span>${fsci(w/be,3)} m/s</span> (${(100/Math.sqrt(S.er)).toFixed(1)} % de c)<br>campo máximo, junto al conductor interior: V/(a ln b/a) = <span class="h">${fu(S.V/(a*lr),'V/m')}</span><br>primer modo no TEM (TE₁₁) a <span>${fu(C0/(Math.sqrt(S.er)*PI*(a+b)),'Hz',1)}</span>: por encima el cable deja de ser útil`);
     ft.set(TX`Z_0=\frac{60}{\sqrt{${tnz(S.er,2)}}}\ln\frac{${tnz(S.b,2)}}{${tnz(S.a,2)}}=${tnz(Z0,2)}\ \Omega`,TX`\alpha=\alpha_c+\alpha_d=${tnz(868.6*(ac+ad),2)}\ \text{dB/100 m}`);
   }};
 }});
@@ -2049,7 +2091,7 @@ theory:TX`<p>Guía de paredes conductoras con sección rectangular de anchura \(
 <p>El campo eléctrico es vertical, máximo en el centro y nulo en las paredes laterales; el magnético forma lazos en planos horizontales. En los TE el campo eléctrico es transversal, pero el magnético tiene componente \(H_z\); en los TM, al revés. Las componentes transversales están en cuadratura temporal con las longitudinales.</p>`,
 observe:['TE₁₀: E solo vertical, máximo en el centro y nulo en las paredes estrechas; H forma lazos horizontales.','Baja la frecuencia por debajo del corte: el campo deja de avanzar y se apaga a lo largo de la guía.','Los índices m y n cuentan las semiondas del campo a lo ancho y a lo alto.'],
 mount({stage,panel}){
-  const S={type:'TE',m:1,n:0,a:22.86,b:10.16,er:1,f:10e9,t:0,show:'ambos'};
+  const S={type:'TE',m:1,n:0,a:22.86,b:10.16,er:1,f:10e9,t:0,show:'E',map:'E',cut:.5,den:7};
   const st=new Stage3D(stage,{scale:0.95,views:{'3d':['3D',-0.65,-0.38,1],front:['Sección',-PI/2,0,0],top:['Desde arriba',0,-PI/2,0],side:['De lado',0,0,0]},label:'Modo en una guía rectangular'});
   const ft=FTCard(stage,'Modo de la guía rectangular');
   let sec=Sec(panel,'Modo');
@@ -2064,33 +2106,45 @@ mount({stage,panel}){
   Slider(sec,{label:'εr del relleno',min:1,max:4,step:0.01,value:1,fmt:v=>v.toFixed(2),on:v=>S.er=v});
   Btns(sec,WRS.map(([n,a,b])=>[n,()=>{S.a=a;S.b=b;sa.set(a);sb.set(b);}]));
   sec=Sec(panel,'Mostrar');
-  Seg(sec,{opts:[['E','solo E'],['H','solo H'],['ambos','E y H']],value:S.show,on:v=>S.show=v});
+  Seg(sec,{label:'Flechas',opts:[['E','solo E'],['H','solo H'],['ambos','E y H'],['no','sin flechas']],value:S.show,on:v=>S.show=v});
+  Seg(sec,{label:'Mapa de color',opts:[['E','mapa de E'],['H','mapa de H'],['no','sin mapa']],value:'E',on:v=>S.map=v});
+  const sCut=Slider(sec,{label:'Altura del corte y/b',min:0.02,max:0.98,step:0.01,value:.5,fmt:v=>v.toFixed(2),on:v=>S.cut=v});
+  Slider(sec,{label:'Densidad de flechas',min:4,max:12,step:1,value:7,on:v=>S.den=v});
   const pl=Player(sec,{label:'▶ Propagar'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--re','campo E'],['--im','campo H']]);
-  function go(t,m,n){S.type=t;S.m=m;S.n=n;sT.set(t);sm.set(m);sn.set(n);}
-  function fix(){if(S.type==='TM'){if(S.m<1){S.m=1;sm.set(1);}if(S.n<1){S.n=1;sn.set(1);}}else if(S.m===0&&S.n===0){S.m=1;sm.set(1);}}
+  const best=()=>{const c=S.type==='TM'||S.m===0?1/(2*Math.max(1,S.n)):S.n?.04:.5;S.cut=c;sCut.set(c);};
+  function go(t,m,n){S.type=t;S.m=m;S.n=n;sT.set(t);sm.set(m);sn.set(n);best();}
+  function fix(){if(S.type==='TM'){if(S.m<1){S.m=1;sm.set(1);}if(S.n<1){S.n=1;sn.set(1);}}else if(S.m===0&&S.n===0){S.m=1;sm.set(1);}best();}
   return {frame(dt){
     if(pl.playing)S.t+=dt*TAU*0.35;
     const a=S.a*1e-3,b=S.b*1e-3,kx=S.m*PI/a,ky=S.n*PI/b,kc=Math.hypot(kx,ky),k=TAU*S.f*Math.sqrt(S.er)/C0,prop=k>kc;
     const be=prop?Math.sqrt(k*k-kc*kc):0,al=prop?0:Math.sqrt(kc*kc-k*k),gn=prop?[0,be/kc]:[al/kc,0],gs=1/Math.max(1,cx.abs(gn));
     const lg=prop?TAU/be:Infinity,Lphys=prop?2*lg:Math.max(2*a,3/al);const TE=S.type==='TE';
     st.begin(dt);const W=1.7,Hh=W*S.b/S.a,X0=-2.5,X1=2.5;const P=(xp,yp,zp)=>[X0+(X1-X0)*zp/Lphys,(yp/b-0.5)*Hh,(xp/a-0.5)*W];
-    const wc=alpha(COL.ink,.55);for(const xx of [X0,X1]){const q=[[xx,-Hh/2,-W/2],[xx,Hh/2,-W/2],[xx,Hh/2,W/2],[xx,-Hh/2,W/2],[xx,-Hh/2,-W/2]];st.poly(q,COL.ink,1.6,null,xx===X0?alpha(COL.mu,.08):null);}
-    for(const [yy,zz] of [[-Hh/2,-W/2],[Hh/2,-W/2],[Hh/2,W/2],[-Hh/2,W/2]])st.line([X0,yy,zz],[X1,yy,zz],wc,1.4);
-    const nx=7,ny=Math.max(2,Math.round(7*S.b/S.a)),nz=16,sE=0.2,sH=0.2;
+    // guía metálica cortada: suelo, pared del fondo, techo translúcido y bridas
+    const w=.05,h2=Hh/2,w2=W/2,M={metal:1};st.box(X0,-h2-w,-w2-w,X1,-h2,w2+w,MAT.alu,M);st.box(X0,-h2,w2,X1,h2+w,w2+w,MAT.alu,M);st.box(X0,h2,-w2,X1,h2+w,w2,MAT.alu,{metal:1,a:.16});st.line([X0,h2,-w2],[X1,h2,-w2],MAT.alu,2,null,1);
+    {const f=.2,x=X1;st.box(x,h2+w,-w2-f,x+.09,h2+f,w2+f,MAT.alu,M);st.box(x,-h2-f,-w2-f,x+.09,-h2-w,w2+f,MAT.alu,M);st.box(x,-h2-w,w2+w,x+.09,h2+w,w2+f,MAT.alu,M);st.box(x,-h2-w,-w2-f,x+.09,h2+w,-w2-w,MAT.alu,M);for(const y of [-1,1])for(const z of [-1,1])st.tube([x-.03,y*(h2+f*.6),z*(w2+f*.6)],[x+.12,y*(h2+f*.6),z*(w2+f*.6)],.045,MAT.acero,{metal:1,n:12});}
+    // mapa de color: componente dominante del modo en un corte horizontal y en la boca
+    if(S.map!=='no'){const cmp=(xp,yp,zf)=>{const sx=Math.sin(kx*xp),cxx=Math.cos(kx*xp),sy=Math.sin(ky*yp),cy=Math.cos(ky*yp),rx=kx/kc,ry=ky/kc;
+        if(S.map==='E')return TE?(S.m?instC([0,-rx*sx*cy],S.t,zf):instC([0,ry*cxx*sy],S.t,zf)):instC([sx*sy,0],S.t,zf);
+        return TE?instC([cxx*cy,0],S.t,zf):instC([0,ry*sx*cy],S.t,zf);};
+      const zfa=zp=>prop?[Math.cos(be*zp),-Math.sin(be*zp)]:[Math.exp(-al*zp),0],nm=S.map==='E'&&TE&&S.m&&S.n?kc/kx:S.map==='E'&&TE?1:S.map==='H'&&!TE?kc/ky:1;
+      st.surf(56,20,(u,v)=>[P(a*v,b*S.cut,Lphys*u),fieldCol(nm*cmp(a*v,b*S.cut,zfa(Lphys*u)),.82,.03)]);
+      st.surf(20,12,(u,v)=>{const p=P(a*u,b*v,0);return [p,fieldCol(nm*cmp(a*u,b*v,[1,0]),.8,.03)];},{});}
+    const nx=S.den,ny=Math.max(2,Math.round(S.den*S.b/S.a)),nz=Math.round(S.den*1.9),sE=1.5/S.den,sH=1.5/S.den;if(S.show!=='no')
     for(let iz=0;iz<nz;iz++){const zp=Lphys*(iz+0.5)/nz,zf=prop?[Math.cos(be*zp),-Math.sin(be*zp)]:[Math.exp(-al*zp),0];
       for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){const xp=a*(ix+0.5)/nx,yp=b*(iy+0.5)/ny;
         const sx=Math.sin(kx*xp),cxx=Math.cos(kx*xp),sy=Math.sin(ky*yp),cy=Math.cos(ky*yp),rx=kx/kc,ry=ky/kc;let E,H;
         if(TE){E=[instC([0,ry*cxx*sy],S.t,zf),instC([0,-rx*sx*cy],S.t,zf),0];H=[instC(cx.sc(gn,rx*sx*cy*gs),S.t,zf),instC(cx.sc(gn,ry*cxx*sy*gs),S.t,zf),instC([cxx*cy*gs,0],S.t,zf)];}
         else{E=[instC(cx.sc(gn,-rx*cxx*sy*gs),S.t,zf),instC(cx.sc(gn,-ry*sx*cy*gs),S.t,zf),instC([sx*sy*gs,0],S.t,zf)];H=[instC([0,ry*sx*cy],S.t,zf),instC([0,-rx*cxx*sy],S.t,zf),0];}
         const p=P(xp,yp,zp);const toW=v=>[v[2],v[1],v[0]];
-        if(S.show!=='H'){const e=toW(E),m=v3.len(e);if(m>0.06)arrow3(st,p,v3.add(p,v3.mul(e,sE)),alpha(COL.re,.25+0.7*Math.min(1,m)),1.4,5);}
-        if(S.show!=='E'){const h=toW(H),m=v3.len(h);if(m>0.06)arrow3(st,p,v3.add(p,v3.mul(h,sH)),alpha(COL.im,.2+0.6*Math.min(1,m)),1.2,5);}}}
-    arrow3(st,[X0,-Hh/2-0.25,W/2],[X1+0.2,-Hh/2-0.25,W/2],alpha(COL.ink,.5),1.2,8);st.text([X1+0.35,-Hh/2-0.25,W/2],'z',COL.ink);
+        if(S.show!=='H'){const e=toW(E),m=v3.len(e);if(m>0.06)arrow3(st,p,v3.add(p,v3.mul(e,sE)),alpha(COL.re,.35+0.65*Math.min(1,m)),1.8,8);}
+        if(S.show!=='E'){const h=toW(H),m=v3.len(h);if(m>0.06)arrow3(st,p,v3.add(p,v3.mul(h,sH)),alpha(COL.im,.35+0.65*Math.min(1,m)),1.7,8);}}}
+    arrow3(st,[X0,-Hh/2-0.22,-W/2-.1],[X0+.9,-Hh/2-0.22,-W/2-.1],COL.ink,2,9);st.text([X0+1.05,-Hh/2-0.22,-W/2-.1],'z',COL.ink);st.text([X0-.14,-Hh/2-.12,0],'a',COL.ink);st.text([X0-.12,0,W/2+.14],'b',COL.ink);
     const fc=fcRect(S.m,S.n,a,b,S.er),eta=ETA0/Math.sqrt(S.er),Z=TE?eta*k/be:eta*be/k,vp=TAU*S.f/be,vg=C0*C0/S.er/vp;
     const md=S.type+'<sub>'+S.m+S.n+'</sub>';
     pill.set(prop?'ok':'no',prop?'Modo propagándose':'Modo en corte (evanescente)');
-    rd.set(`modo ${md}: f<sub>c</sub> = <span class="h">${(fc/1e9).toFixed(3)} GHz</span><br>${prop?`β = <span>${be.toFixed(2)} rad/m</span> · λ<sub>g</sub> = <span class="h">${fu(lg,'m')}</span> (λ = ${fu(TAU/k,'m')})<br>v<sub>p</sub> = <span>${fsci(vp,3)} m/s</span> · v<sub>g</sub> = <span>${fsci(vg,3)} m/s</span><br>Z<sub>${S.type}</sub> = <span class="h">${Z.toFixed(1)} Ω</span>`:`α = <span class="h">${(8.686*al).toFixed(1)} dB/m</span><br>en ${fu(1/al,'m')} el campo cae a e⁻¹`}<br>se ven ${prop?'2 λ<sub>g</sub>':fu(Lphys,'m')} de guía`);
+    rd.set(`modo ${md}: f<sub>c</sub> = <span class="h">${(fc/1e9).toFixed(3)} GHz</span><br>${prop?`β = <span>${be.toFixed(2)} rad/m</span> · λ<sub>g</sub> = <span class="h">${fu(lg,'m')}</span> (λ = ${fu(TAU/k,'m')})<br>v<sub>p</sub> = <span>${fsci(vp,3)} m/s</span> · v<sub>g</sub> = <span>${fsci(vg,3)} m/s</span><br>Z<sub>${S.type}</sub> = <span class="h">${Z.toFixed(1)} Ω</span>`:`α = <span class="h">${(8.686*al).toFixed(1)} dB/m</span><br>en ${fu(1/al,'m')} el campo cae a e⁻¹`}<br>banda monomodo: <span>${(fcRect(1,0,a,b,S.er)/1e9).toFixed(2)}–${(Math.min(fcRect(2,0,a,b,S.er),fcRect(0,1,a,b,S.er))/1e9).toFixed(2)} GHz</span><br>se ven ${prop?'2 λ<sub>g</sub>':''} (${fu(Lphys,'m')}) de guía`);
     ft.set(TX`f_{c,${S.m}${S.n}}=\frac{c}{2\sqrt{\varepsilon_r}}\sqrt{\left(\frac{${S.m}}{a}\right)^2+\left(\frac{${S.n}}{b}\right)^2}=${tnz(fc/1e9,3)}\ \text{GHz}`,prop?TX`\beta=k\sqrt{1-(f_c/f)^2}=${tnz(be,2)}\ \tfrac{\text{rad}}{\text{m}},\ \ Z_{\text{${S.type}}}=${tnz(Z,1)}\ \Omega`:TX`\gamma=\alpha=\sqrt{k_c^2-k^2}=${tnz(al,2)}\ \text{Np/m}`);
   }};
 }});
@@ -2196,7 +2250,7 @@ theory:TX`<p>En un tubo de radio \(a\) el análisis es el mismo que en la guía 
 <p>El modo dominante es el <b>TE₁₁</b> (\(p'_{11}=1.841\)), parecido al TE₁₀ de la guía rectangular. El primer TM es el TM₀₁ (2.405), cuyo corte es superior al del TE₁₁. El <b>TE₀₁</b> tiene simetría circular y unas pérdidas en las paredes que bajan con la frecuencia; se usa en enlaces de muy baja atenuación y en cavidades de alta \(Q\).</p>`,
 observe:['TE₁₁: el campo eléctrico cruza el tubo de lado a lado, como en el TE₁₀ rectangular.','TM₀₁: E radial y longitudinal, H en circunferencias; tiene simetría de revolución.','TE₀₁: E forma circunferencias que no tocan la pared.'],
 mount({stage,panel}){
-  const S={mi:0,a:10,er:1,f:10e9,t:0,show:'ambos'};
+  const S={mi:0,a:10,er:1,f:10e9,t:0,show:'E',map:true};
   const st=new Stage3D(stage,{scale:0.95,views:{'3d':['3D',-0.65,-0.35,1],front:['Sección',-PI/2,0,0],side:['De lado',0,0,0]},label:'Modo en una guía circular'});
   const ft=FTCard(stage,'Modo de la guía circular');
   let sec=Sec(panel,'Modo');
@@ -2206,6 +2260,7 @@ mount({stage,panel}){
   Slider(sec,{label:'εr del relleno',min:1,max:4,step:0.01,value:1,fmt:v=>v.toFixed(2),on:v=>S.er=v});
   Slider(sec,{label:'Frecuencia',min:2,max:40,step:0.01,value:10,fmt:v=>v.toFixed(2)+' GHz',on:v=>S.f=v*1e9});
   Seg(sec,{opts:[['E','solo E'],['H','solo H'],['ambos','E y H']],value:S.show,on:v=>S.show=v});
+  Check(sec,' Mapa de color de |E|',true,v=>S.map=v);
   const pl=Player(sec,{label:'▶ Propagar'});pl.set(true);
   const pill=Pill(sec),rd=Read(sec);Legend(sec,[['--re','campo E'],['--im','campo H']]);
   // caché de Bessel por modo
@@ -2220,7 +2275,10 @@ mount({stage,panel}){
       let mx=0;for(const c of cache.v)mx=Math.max(mx,Math.abs(c.J),Math.abs(c.Jp),Math.abs(n*c.Jx));cache.mx=mx||1;}
     st.begin(dt);const R=0.95,X0=-2.5,X1=2.5;
     const ring=(x)=>{const q=[];for(let i=0;i<=48;i++){const t=TAU*i/48;q.push([x,R*Math.sin(t),R*Math.cos(t)]);}return q;};
-    st.poly(ring(X0),COL.ink,1.6,null,alpha(COL.mu,.08));st.poly(ring(X1),COL.ink,1.6);for(let i=0;i<8;i++){const t=TAU*i/8;st.line([X0,R*Math.sin(t),R*Math.cos(t)],[X1,R*Math.sin(t),R*Math.cos(t)],alpha(COL.ink,.3),1);}
+    st.shell(X0,X1,R,R+.06,MAT.alu,{metal:1,a0:.98*PI,a1:2.5*PI,n:40});st.shell(X0,X1,R,R+.012,MAT.alu,{metal:1,a:.14,a0:.5*PI,a1:.98*PI,outer:true});st.shell(X1,X1+.09,R+.06,R+.26,MAT.alu,{metal:1});
+    if(S.map){const mk=S.mi;if(cache.mk!==mk){const NR=10;cache.mk=mk;cache.g=[];for(let j=0;j<=NR;j++){const x=Math.max(1e-3,p*j/NR);cache.g.push([n===0?0:n*besselJ(n,x)/x,besselJp(n,x),besselJ(n,x)]);}cache.gm=Math.max(...cache.g.map(q=>type==='TE'?Math.hypot(q[0],q[1]):Math.abs(q[2])));}
+      const slice=(xw,zp)=>{const zf=prop?[Math.cos(be*zp),-Math.sin(be*zp)]:[Math.exp(-al*zp),0],ti=instC([0,1],S.t,zf),tr_=instC([1,0],S.t,zf);st.surf(36,10,(u,v)=>{const t=TAU*u,g=cache.g[Math.round(v*10)],cn=Math.cos(n*t),sn=Math.sin(n*t);const m=type==='TE'?Math.hypot(g[0]*sn,g[1]*cn)*ti:g[2]*cn*tr_;return [[xw,R*v*Math.sin(t),R*v*Math.cos(t)],fieldCol(m/cache.gm,.88,.04)];});};
+      for(const q of [0,.25,.5,.75])slice(X0+(X1-X0)*q,Lp*q);}
     const nz=14,sc=0.22/cache.mx;
     for(let iz=0;iz<nz;iz++){const zp=Lp*(iz+0.5)/nz,zf=prop?[Math.cos(be*zp),-Math.sin(be*zp)]:[Math.exp(-al*zp),0],xw=X0+(X1-X0)*zp/Lp;
       radii.forEach((r,ir)=>{const c=cache.v[ir];const nA=Math.max(4,Math.round(NA*r+2));for(let ia=0;ia<nA;ia++){const ph=TAU*ia/nA,cn=Math.cos(n*ph),sn=Math.sin(n*ph);let Er,Ep,Ez,Hr,Hp,Hz;
@@ -2229,8 +2287,8 @@ mount({stage,panel}){
         const I=q=>instC(q,S.t,zf);const tc=Math.cos(ph),ts=Math.sin(ph);
         const vec=(r_,p_,z_)=>{const vr=I(r_),vp=I(p_),vz=I(z_);const vx=vr*tc-vp*ts,vy=vr*ts+vp*tc;return [vz,vy,vx];};
         const P=[xw,r*R*ts,r*R*tc];
-        if(S.show!=='H'){const e=vec(Er,Ep,Ez),m=v3.len(e)/cache.mx;if(m>0.05)arrow3(st,P,v3.add(P,v3.mul(e,sc)),alpha(COL.re,.25+0.7*Math.min(1,m)),1.4,5);}
-        if(S.show!=='E'){const h=vec(Hr,Hp,Hz),m=v3.len(h)/cache.mx;if(m>0.05)arrow3(st,P,v3.add(P,v3.mul(h,sc)),alpha(COL.im,.2+0.6*Math.min(1,m)),1.2,5);}}});}
+        if(S.show!=='H'){const e=vec(Er,Ep,Ez),m=v3.len(e)/cache.mx;if(m>0.05)arrow3(st,P,v3.add(P,v3.mul(e,sc)),alpha(COL.re,.35+0.65*Math.min(1,m)),1.8,8);}
+        if(S.show!=='E'){const h=vec(Hr,Hp,Hz),m=v3.len(h)/cache.mx;if(m>0.05)arrow3(st,P,v3.add(P,v3.mul(h,sc)),alpha(COL.im,.35+0.65*Math.min(1,m)),1.7,8);}}});}
     const fc=C0*p/(TAU*a*Math.sqrt(S.er)),eta=ETA0/Math.sqrt(S.er),Z=type==='TE'?eta*k/be:eta*be/k;
     const fc11=C0*1.841/(TAU*a*Math.sqrt(S.er)),fc01=C0*2.405/(TAU*a*Math.sqrt(S.er));
     pill.set(prop?'ok':'no',prop?'Modo propagándose':'Modo en corte');
@@ -2253,7 +2311,7 @@ function smithGrid(p,{adm=false,scale=true,labels=true}={}){
     x.strokeStyle=col;x.setLineDash(dash||[]);x.beginPath();x.moveTo(c0-R,c1);x.lineTo(c0+R,c1);x.stroke();x.setLineDash([]);};
   grid(1,alpha(COL.ink,.28));if(adm)grid(-1,alpha(COL.im,.45),[4,3]);
   x.restore();circle(0,0,1,COL.ink,1.6);
-  if(labels){x.font='10px ui-monospace, "SF Mono", Menlo, monospace';x.fillStyle=alpha(COL.ink,.7);x.textAlign='center';
+  if(labels){x.font='500 10.5px -apple-system, "Segoe UI", system-ui, sans-serif';x.fillStyle=alpha(COL.ink,.7);x.textAlign='center';
     for(const r of [0,...SMITH_R]){const g=(r-1)/(r+1);x.fillText(String(r),c0+R*g+ (r===0?8:0),c1-6);}
     for(const v of SMITH_X)for(const s of [1,-1]){const z=[0,s*v],g=zToG(z);x.fillText((s>0?'+':'−')+'j'+v,c0+R*g[0]*1.09,c1-R*g[1]*1.09+3);}
     x.fillText('∞',c0+R+9,c1+3);}

@@ -34,3 +34,8 @@ Fuente del sistema (`-apple-system`, SF Pro). Texto de lectura a 17 px con inter
 ## Movimiento
 
 Transiciones de 0,2–0,45 s con `cubic-bezier(.22,.8,.2,1)`, escala 0,97 al pulsar. Con `prefers-reduced-motion` todo pasa a estático y la onda de la portada se congela.
+
+
+## Versión 3
+
+Un solo acento azul. El verde indica acierto y el ámbar, fallo; no se usa rojo. En los laboratorios: azul = campo E o tensión, naranja = campo H o corriente, turquesa = construcción auxiliar. La barra de pestañas del apartado queda fija al bajar.

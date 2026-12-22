@@ -1,0 +1,492 @@
+# intro
+> Relacionar frecuencia y longitud de onda y situar una señal en el espectro
+> Explicar qué es el espectro radioeléctrico y por qué se regula
+> Reconocer el recorrido del bloque: de Maxwell a la onda plana y la fibra
+? Una red wifi trabaja a 2.4 GHz en el aire. ¿Cuál es su longitud de onda?
+* 12.5 cm
+- 1.25 cm
+- 12.5 m
+- 8 cm
+= $\lambda=c/f=3\cdot10^8/2.4\cdot10^9=0.125$ m. Truco: a 300 MHz la longitud de onda es 1 m; con 8 veces más frecuencia, 8 veces menos longitud.
+? ¿Qué rango de frecuencias forma el espectro radioeléctrico?
+* De 3 kHz a 3000 GHz
+- De 3 MHz a 3 GHz
+- De 3000 GHz a los rayos gamma
+- De 0 Hz a 3 kHz
+= Es un subconjunto del espectro electromagnético. Por encima de 3000 GHz están el infrarrojo, el visible y las radiaciones de mayor energía.
+? ¿Por qué hay que regular el uso del espectro radioeléctrico?
+* Porque es limitado y dos señales en la misma frecuencia se interfieren
+- Porque cada frecuencia viaja por el vacío a una velocidad distinta
+- Porque las ondas de radio solo se propagan dentro de cada país
+- Porque el espectro se agota a medida que se emiten señales
+= El espectro no se gasta, pero no puede crecer: si varias señales comparten frecuencia y lugar, se superponen y la comunicación falla. La UIT coordina el reparto internacional.
+? Si la frecuencia de una onda en el vacío se duplica, su longitud de onda…
+* se reduce a la mitad y la velocidad no cambia
+- se duplica y la velocidad no cambia
+- no cambia y la velocidad se duplica
+- se reduce a la mitad y la velocidad también
+= En el vacío la velocidad es siempre $c$. Como $\lambda f=c$, frecuencia y longitud de onda son inversamente proporcionales.
+
+# maxwell
+> Escribir las cuatro leyes en forma integral y diferencial y decir qué significa cada una
+> Pasar de una forma a otra con los teoremas de la divergencia y de Stokes
+> Justificar la corriente de desplazamiento y la ecuación de continuidad
+? ¿Qué expresa $\nabla\cdot\vec B=0$?
+* Que no existen cargas magnéticas: las líneas de $\vec B$ son cerradas
+- Que el campo magnético es nulo donde no hay corrientes
+- Que el campo magnético no puede variar con el tiempo
+- Que el campo magnético es siempre perpendicular al eléctrico
+= El flujo de $\vec B$ a través de cualquier superficie cerrada es cero: entra tanto como sale. No dice nada sobre el valor del campo ni sobre su variación temporal.
+? ¿Qué término añadió Maxwell a la ley de Ampère?
+* La corriente de desplazamiento, $\partial\vec D/\partial t$
+- La corriente de conducción, $\sigma\vec E$
+- La variación del flujo magnético, $\partial\vec B/\partial t$
+- La densidad de carga eléctrica, $\rho$
+= Con ese término la ley es compatible con la conservación de la carga y un campo eléctrico variable crea campo magnético. Sin él no habría ondas electromagnéticas.
+? Para pasar la ley de Faraday de forma integral a diferencial se usa…
+* el teorema de Stokes, que convierte una circulación en un flujo del rotacional
+- el teorema de la divergencia, que convierte un flujo en una integral de volumen
+- la ecuación de continuidad, que relaciona la corriente con la carga
+- la ley de Ohm puntual, que relaciona la corriente con el campo
+= Faraday relaciona una circulación $\oint\vec E\cdot d\vec l$ con un flujo: Stokes. El teorema de la divergencia se usa en las dos leyes de Gauss.
+? En una región sin cargas ni corrientes, ¿puede existir campo eléctrico?
+* Sí, puede crearlo un campo magnético variable en el tiempo
+- No, porque el campo eléctrico siempre necesita cargas en ese punto
+- Sí, pero solamente si el campo es constante en el tiempo
+- No, porque la ley de Gauss obliga a que el campo sea nulo
+= Gauss solo dice que la divergencia es cero, no que lo sea el campo. Faraday permite un campo eléctrico con $\nabla\times\vec E=-\partial\vec B/\partial t$, y así se sostiene la onda.
+
+# sinusoidal
+> Pasar de una señal sinusoidal a su fasor y volver al dominio del tiempo
+> Sustituir la derivada temporal por $j\omega$
+> Escribir las leyes de Maxwell en notación fasorial
+? ¿Cuál es el fasor de $5\cos(\omega t+\pi/2)$?
+* $5j$
+- $-5j$
+- $5$
+- $5e^{j\omega t}$
+= El fasor recoge amplitud y fase: $5e^{j\pi/2}=5j$. El factor $e^{j\omega t}$ no forma parte del fasor.
+? En notación fasorial, derivar respecto al tiempo equivale a…
+* multiplicar por $j\omega$
+- dividir por $j\omega$
+- multiplicar por $-jk$
+- tomar la parte real
+= $\frac{\partial}{\partial t}e^{j\omega t}=j\omega e^{j\omega t}$. Multiplicar por $-jk$ es lo que ocurre al derivar respecto a $z$ una onda progresiva.
+? Si el fasor de un campo es $\vec E=\hat x\,3e^{-jkz}$, el campo instantáneo es…
+* $\hat x\,3\cos(\omega t-kz)$
+- $\hat x\,3\cos(\omega t+kz)$
+- $\hat x\,3\sin(kz)\cos(\omega t)$
+- $\hat x\,3e^{-kz}\cos(\omega t)$
+= Se multiplica por $e^{j\omega t}$ y se toma la parte real: $\mathrm{Re}[3e^{j(\omega t-kz)}]=3\cos(\omega t-kz)$. Es una onda que avanza hacia $+z$.
+? ¿Cuál es la ley de Faraday en notación fasorial?
+* $\nabla\times\vec E=-j\omega\vec B$
+- $\nabla\times\vec E=j\omega\vec D$
+- $\nabla\times\vec E=-\partial\vec B/\partial t$
+- $\nabla\cdot\vec E=-j\omega\vec B$
+= Se cambia $\partial/\partial t$ por $j\omega$. La tercera opción es la misma ley, pero en el dominio del tiempo.
+
+# medios
+> Distinguir conductor, dieléctrico y conductor perfecto por sus electrones y su conductividad
+> Explicar por qué la polarización aumenta $\vec D$ y qué mide $\varepsilon_r$
+> Interpretar $\varepsilon=\varepsilon'-j\varepsilon''$ y la tangente de pérdidas
+? ¿Qué representa la parte imaginaria $\varepsilon''$ de la permitividad?
+* Las pérdidas por calor en el dieléctrico
+- La energía eléctrica almacenada en el medio
+- La capacidad del medio para magnetizarse
+- La velocidad de propagación en el medio
+= $\varepsilon'$ mide la energía eléctrica que se almacena y $\varepsilon''$ la que se pierde: los dipolos no siguen instantáneamente al campo y disipan energía.
+? En un dieléctrico cuya única pérdida es una conductividad $\sigma$, la tangente de pérdidas es…
+* $\sigma/(\omega\varepsilon')$
+- $\omega\varepsilon'/\sigma$
+- $\sigma\omega\varepsilon'$
+- $\sigma/\varepsilon'$
+= Es el cociente entre la corriente de conducción, $\sigma E$, y la de desplazamiento, $\omega\varepsilon'E$. Si es mucho menor que 1, el medio es de bajas pérdidas.
+? ¿Cuánto vale el campo eléctrico variable en el interior de un conductor perfecto?
+* Es nulo
+- Es igual al campo exterior
+- Es infinito
+- Es igual a $\rho_s/\varepsilon_0$
+= Con $\sigma\to\infty$, un campo no nulo daría una corriente infinita. Las cargas se redistribuyen en la superficie y anulan el campo en el interior.
+? Al colocar un dieléctrico en un campo eléctrico, sus cargas…
+* se desplazan ligeramente y forman dipolos, sin circular por el material
+- circulan libremente y crean una corriente de conducción
+- se acumulan todas en la superficie y anulan el campo interior
+- desaparecen porque el material es eléctricamente neutro
+= Los electrones están ligados a sus átomos. La reordenación de cargas añade la polarización $\vec P$, y por eso $\vec D=\varepsilon_0\vec E+\vec P=\varepsilon_0\varepsilon_r\vec E$.
+
+# contorno
+> Separar un campo en componente tangencial y normal con $\hat n$
+> Aplicar las cuatro condiciones entre dos dieléctricos
+> Aplicar las condiciones sobre un conductor perfecto
+? En la frontera entre dos dieléctricos sin cargas ni corrientes, ¿qué es continuo?
+* $E_t$, $H_t$, $D_n$ y $B_n$
+- $E_n$, $H_n$, $D_t$ y $B_t$
+- $E_t$, $E_n$, $H_t$ y $H_n$
+- $D_t$, $D_n$, $B_t$ y $B_n$
+= Tangenciales de $\vec E$ y $\vec H$ (Faraday y Ampère) y normales de $\vec D$ y $\vec B$ (Gauss). Las demás componentes saltan si cambian $\varepsilon$ o $\mu$.
+? Un campo normal a la superficie pasa del vacío a un dieléctrico con $\varepsilon_r=4$. El campo eléctrico normal en el dieléctrico es…
+* cuatro veces menor
+- cuatro veces mayor
+- igual al del vacío
+- dos veces menor
+= Lo que se conserva es $D_n$: $\varepsilon_0E_{n1}=4\varepsilon_0E_{n2}$, así que $E_{n2}=E_{n1}/4$.
+? Sobre un conductor perfecto, la componente tangencial de $\vec H$ es…
+* igual a la densidad de corriente superficial
+- siempre nula, como la del campo eléctrico
+- igual a la densidad de carga superficial
+- continua, con el mismo valor dentro del conductor
+= $\hat n\times\vec H=\vec J_s$. La que se anula es la tangencial de $\vec E$; la carga superficial aparece en $\hat n\cdot\vec D=\rho_s$.
+? ¿Qué operación extrae la componente normal de $\vec A$ a una superficie?
+* El producto escalar $\hat n\cdot\vec A$
+- El producto vectorial $\hat n\times\vec A$
+- El rotacional $\nabla\times\vec A$
+- La divergencia $\nabla\cdot\vec A$
+= $\hat n\cdot\vec A$ se queda con la parte paralela a $\hat n$, que es la normal. $\hat n\times\vec A$ elimina esa parte y deja la tangencial, girada 90°.
+
+# ecuacion-onda
+> Reconocer una función que representa una onda que se desplaza
+> Deducir la ecuación de onda a partir de Faraday y Ampère–Maxwell
+> Obtener la velocidad de propagación a partir de $\mu$ y $\varepsilon$
+? ¿Qué función representa una onda que viaja hacia $+z$ con velocidad $v$?
+* $f(z-vt)$
+- $f(z+vt)$
+- $f(z)\,g(t)$
+- $f(vt)$
+= Para seguir un punto de la onda hay que mantener constante $z-vt$: si $t$ crece, $z$ crece. Con $z+vt$ viaja hacia $-z$.
+? ¿Qué hace posible que la onda se propague en el vacío, sin ningún material?
+* Que cada campo variable genera el otro
+- Que el vacío contiene cargas que transmiten el movimiento
+- Que el campo eléctrico empuja al campo magnético hacia delante
+- Que la luz arrastra consigo parte del medio que atraviesa
+= Un $\vec E$ variable crea $\vec H$ (Ampère–Maxwell) y un $\vec H$ variable crea $\vec E$ (Faraday). No hace falta un soporte material, al contrario que en el sonido.
+? La velocidad de la onda electromagnética en un medio sin pérdidas es…
+* $1/\sqrt{\mu\varepsilon}$
+- $\sqrt{\mu\varepsilon}$
+- $\sqrt{\mu/\varepsilon}$
+- $\omega\sqrt{\mu\varepsilon}$
+= En el vacío da $c\approx3\cdot10^8$ m/s. $\sqrt{\mu/\varepsilon}$ es la impedancia del medio y $\omega\sqrt{\mu\varepsilon}$ el número de onda.
+? La ecuación de onda relaciona…
+* la segunda derivada en el espacio con la segunda derivada en el tiempo
+- la primera derivada en el espacio con la segunda derivada en el tiempo
+- la segunda derivada en el espacio con la primera derivada en el tiempo
+- la primera derivada en el espacio con el valor del campo en el origen
+= $\frac{\partial^2E}{\partial z^2}=\frac{1}{v^2}\frac{\partial^2E}{\partial t^2}$. El factor que las une es el inverso del cuadrado de la velocidad.
+
+# onda-plana
+> Calcular $k$, $\lambda$, $v_p$ y $\eta$ en el vacío y en un dieléctrico
+> Obtener $\vec H$ a partir de $\vec E$ con la impedancia de la onda
+> Explicar el efecto Doppler y decidir su signo
+? Una onda de 300 MHz entra en un dieléctrico con $\varepsilon_r=4$. Su longitud de onda allí es…
+* 0.5 m
+- 0.25 m
+- 1 m
+- 2 m
+= En el vacío $\lambda_0=1$ m y en el medio $\lambda=\lambda_0/\sqrt{\varepsilon_r}=0.5$ m. La frecuencia no cambia al pasar de un medio a otro.
+? ¿Cuánto vale la impedancia de la onda en un dieléctrico no magnético con $\varepsilon_r=4$?
+* $60\pi\ \Omega$
+- $240\pi\ \Omega$
+- $30\pi\ \Omega$
+- $120\pi\ \Omega$
+= $\eta=\eta_0/\sqrt{\varepsilon_r}=120\pi/2=60\pi\approx188.5\ \Omega$.
+? En una onda plana en un medio sin pérdidas, $\vec E$ y $\vec H$ son…
+* perpendiculares entre sí y están en fase
+- perpendiculares entre sí y desfasados 90°
+- paralelos entre sí y están en fase
+- paralelos entre sí y desfasados 90°
+= La impedancia $\eta$ es real, así que no introduce desfase. Los campos alcanzan el máximo a la vez y en el mismo punto. El desfase de 90° aparece en la onda estacionaria.
+? Un receptor se acerca a la fuente de una onda. La frecuencia que mide es…
+* mayor que la emitida
+- menor que la emitida
+- igual a la emitida
+- cero cuando la velocidad es constante
+= Al acercarse atraviesa más frentes de onda por segundo: $f_i=f_0+v/\lambda_0$. Al alejarse el signo es negativo.
+
+# perdidas
+> Escribir la onda atenuada con $\alpha$ y $\beta$ e interpretar cada una
+> Clasificar un medio con la tangente de pérdidas
+> Usar las aproximaciones de bajas pérdidas
+? En $\vec E=\hat xE_0e^{-\alpha z}e^{-j\beta z}$, ¿qué indica $\alpha$?
+* Lo rápido que disminuye la amplitud con la distancia
+- Lo rápido que cambia la fase con la distancia
+- Lo rápido que oscila el campo con el tiempo
+- El ángulo que forma la onda con el eje $z$
+= $\alpha$ (Np/m) controla la amplitud y $\beta$ (rad/m) la fase. Tras una distancia $1/\alpha$ el campo queda en el 37 %.
+? ¿Cuándo se considera que un dieléctrico tiene bajas pérdidas?
+* Cuando $\tan\delta\ll1$
+- Cuando $\tan\delta\gg1$
+- Cuando $\tan\delta=1$
+- Cuando $\varepsilon_r\ll1$
+= La corriente de conducción es entonces mucho menor que la de desplazamiento. Con $\tan\delta\gg1$ el medio se comporta como un buen conductor.
+? En un medio de bajas pérdidas, respecto al mismo medio sin pérdidas…
+* $\beta$ y $\eta$ casi no cambian y aparece una $\alpha$ pequeña
+- $\beta$ se anula y $\eta$ pasa a ser imaginaria
+- $\beta$ y $\alpha$ toman exactamente el mismo valor
+- $\eta$ se duplica y $\alpha$ sigue siendo nula
+= Por eso en la práctica se calculan $\beta$ y $\eta$ como si no hubiera pérdidas y se añade la atenuación. $\alpha=\beta$ es el caso del buen conductor.
+? Si la amplitud del campo cae al 50 % tras 1 m, la densidad de potencia cae…
+* al 25 %
+- al 50 %
+- al 71 %
+- al 75 %
+= La potencia es proporcional al cuadrado del campo: $0.5^2=0.25$. Por eso la potencia decae como $e^{-2\alpha z}$.
+
+# conductor-real
+> Reconocer un buen conductor con $\sigma\gg\omega\varepsilon$
+> Calcular la profundidad de penetración
+> Explicar el efecto pelicular y sus consecuencias prácticas
+? Si la frecuencia se multiplica por 4, la profundidad de penetración…
+* se reduce a la mitad
+- se reduce a la cuarta parte
+- se duplica
+- no cambia
+= $\delta=\sqrt{2/(\omega\mu\sigma)}$ es inversamente proporcional a $\sqrt f$: $1/\sqrt4=1/2$.
+? En un buen conductor se cumple que…
+* $\alpha=\beta$
+- $\alpha=0$
+- $\alpha\gg\beta$
+- $\beta=0$
+= $\alpha=\beta=\sqrt{\omega\mu\sigma/2}=1/\delta$. La onda se atenúa al mismo ritmo que cambia de fase, por lo que apenas completa una oscilación visible.
+? Tras penetrar una distancia $3\delta$, la amplitud del campo es aproximadamente…
+* el 5 % de la inicial
+- el 37 % de la inicial
+- el 33 % de la inicial
+- el 0.1 % de la inicial
+= $e^{-3}=0.0498$. A una distancia $\delta$ queda el 37 %; a $5\delta$, menos del 1 %.
+? ¿Por qué basta un baño fino de oro en un conector de alta frecuencia?
+* Porque la corriente circula solo por una capa muy fina de la superficie
+- Porque el oro tiene más conductividad que cualquier otro metal
+- Porque a alta frecuencia la onda atraviesa el metal sin perder energía
+- Porque el oro impide que exista corriente en la superficie
+= Es el efecto pelicular. El cobre y la plata conducen mejor que el oro, pero se oxidan, y esa capa de óxido está justo donde circula la corriente.
+
+# solucion-general
+> Leer dirección, $k$ y $\lambda$ en el exponente $e^{-j\vec k\cdot\vec r}$
+> Comprobar si un campo puede ser una onda plana ($\vec k\cdot\vec E=0$)
+> Calcular $\vec H=\frac1\eta\hat k\times\vec E$
+? Una onda tiene el factor $e^{-j\pi(3x+4z)}$ (en metros). ¿Cuál es su longitud de onda?
+* 0.4 m
+- 2 m
+- 0.2 m
+- 5 m
+= $|\vec k|=\pi\sqrt{3^2+4^2}=5\pi$ rad/m, y $\lambda=2\pi/k=0.4$ m.
+? Para esa misma onda, con $\vec k=\pi(3\hat x+4\hat z)$, ¿qué campo eléctrico es posible?
+* $\vec E\propto4\hat x-3\hat z$
+- $\vec E\propto3\hat x+4\hat z$
+- $\vec E\propto\hat x+\hat z$
+- $\vec E\propto\hat z$
+= Debe cumplirse $\vec k\cdot\vec E=0$: $3\cdot4+4\cdot(-3)=0$. También sería posible un campo según $\hat y$.
+? Una onda viaja hacia $\hat z$ con $\vec E$ según $\hat x$. ¿Hacia dónde apunta $\vec H$?
+* $+\hat y$
+- $-\hat y$
+- $+\hat z$
+- $-\hat x$
+= $\vec H=\frac1\eta\hat k\times\vec E$ y $\hat z\times\hat x=\hat y$. Comprueba siempre que $\vec E\times\vec H$ apunta en la dirección de propagación.
+? ¿Qué son los frentes de onda de una onda plana?
+* Planos perpendiculares a $\vec k$ en los que la fase es constante
+- Planos paralelos a $\vec k$ en los que la amplitud es nula
+- Esferas centradas en la fuente en las que la fase es constante
+- Rectas paralelas a $\vec E$ en las que el campo es máximo
+= La fase $\vec k\cdot\vec r$ es constante en los planos perpendiculares a $\vec k$: por eso se llama onda plana.
+
+# poynting
+> Calcular el vector de Poynting medio con fasores
+> Obtener la potencia que atraviesa una superficie
+> Interpretar cada término del teorema de Poynting
+? Si la amplitud del campo eléctrico se duplica, la densidad de potencia media…
+* se multiplica por 4
+- se multiplica por 2
+- se multiplica por $\sqrt2$
+- no cambia
+= $P=\frac{|E|^2}{2\eta}$ depende del cuadrado de la amplitud.
+? La densidad de potencia media en fasores se calcula como…
+* $\frac12\mathrm{Re}[\vec E\times\vec H^*]$
+- $\frac12\mathrm{Re}[\vec E\times\vec H]$
+- $\frac12\mathrm{Re}[\vec E\cdot\vec H^*]$
+- $\mathrm{Re}[\vec E]\times\mathrm{Re}[\vec H]$
+= El conjugado es imprescindible: hace que solo cuente la diferencia de fase entre los campos. El factor ½ sale de promediar en un periodo.
+? Con la misma amplitud de $\vec E$, ¿dónde transporta más potencia la onda?
+* En un dieléctrico con $\varepsilon_r=4$
+- En el vacío
+- Transporta la misma en ambos
+- Depende solo de la frecuencia
+= $P=|E|^2/(2\eta)$ y $\eta$ es la mitad en ese dieléctrico, así que la densidad de potencia se duplica.
+? ¿Hacia dónde apunta el vector de Poynting de una onda plana?
+* En la dirección de propagación
+- En la dirección del campo eléctrico
+- En la dirección del campo magnético
+- En la dirección opuesta a la de propagación
+= $\vec E\times\vec H$ es perpendicular a los dos campos y coincide con $\hat k$: es la dirección en la que viaja la energía.
+
+# polarizacion
+> Elegir una base con $\hat e_1\times\hat e_2=\hat k$
+> Decidir entre lineal, circular y elíptica con amplitudes y fases
+> Determinar el sentido de giro
+? $\vec E=E_0(\hat x-j\hat y)e^{-jkz}$ tiene polarización…
+* circular a derechas
+- circular a izquierdas
+- lineal a 45°
+- elíptica a izquierdas
+= Amplitudes iguales y desfase de 90°: circular. Con la base $\hat x,\hat y$ ($\hat x\times\hat y=\hat z=\hat k$), la forma $\hat e_1-j\hat e_2$ es a derechas.
+? ¿Qué dos condiciones se necesitan para que la polarización sea circular?
+* Amplitudes iguales y desfase de ±90°
+- Amplitudes iguales y desfase de 0°
+- Amplitudes distintas y desfase de ±90°
+- Amplitudes iguales y cualquier desfase
+= Si falla una de las dos, es elíptica, salvo que el desfase sea 0° o 180°, que da polarización lineal.
+? $\vec E=E_0(2\hat x+3\hat y)e^{-jkz}$ tiene polarización…
+* lineal
+- elíptica
+- circular a derechas
+- circular a izquierdas
+= Las dos componentes están en fase. Que las amplitudes sean distintas solo cambia la inclinación de la recta, no el tipo.
+? Una onda viaja hacia $-\hat z$. ¿Qué base sirve para analizar el sentido de giro?
+* $\hat e_1=\hat y$, $\hat e_2=\hat x$
+- $\hat e_1=\hat x$, $\hat e_2=\hat y$
+- $\hat e_1=\hat x$, $\hat e_2=\hat z$
+- $\hat e_1=\hat z$, $\hat e_2=\hat y$
+= Hace falta $\hat e_1\times\hat e_2=\hat k$, y $\hat y\times\hat x=-\hat z$. Usar la base equivocada invierte el sentido: es el fallo más habitual en el examen.
+
+# reflexion-conductor
+> Justificar $\Gamma=-1$ con la condición de contorno
+> Escribir la onda estacionaria y situar nodos y máximos
+> Explicar por qué no transporta potencia neta
+? ¿Por qué el coeficiente de reflexión en un conductor perfecto es $-1$?
+* Porque el campo eléctrico tangencial debe anularse en la superficie
+- Porque el campo magnético tangencial debe anularse en la superficie
+- Porque el conductor absorbe toda la potencia de la onda
+- Porque la onda reflejada viaja a la misma velocidad
+= La reflejada tiene que cancelar a la incidente en la superficie: $E_i+E_r=0$. El campo magnético, en cambio, se duplica.
+? ¿Qué distancia hay entre dos nodos consecutivos del campo eléctrico?
+* $\lambda/2$
+- $\lambda/4$
+- $\lambda$
+- $2\lambda$
+= $|\vec E|\propto|\sin kz|$ se anula cada $\lambda/2$. Entre un nodo y el máximo siguiente hay $\lambda/4$.
+? En la superficie del conductor, el campo magnético…
+* es máximo y vale el doble que el incidente
+- es nulo, igual que el campo eléctrico
+- vale lo mismo que el incidente
+- es nulo solo si la incidencia es normal
+= Los máximos de $\vec H$ coinciden con los nodos de $\vec E$, y el primero está en la pared. Ese campo tangencial es el que crea la corriente superficial.
+? ¿Qué potencia media neta transporta la onda estacionaria pura?
+* Ninguna
+- El doble que la incidente
+- La misma que la incidente
+- La mitad que la incidente
+= Lo que llega es igual a lo que vuelve. $\vec E$ y $\vec H$ están desfasados 90°, así que $\mathrm{Re}[\vec E\times\vec H^*]=0$.
+
+# incidencia-normal
+> Calcular $\Gamma$ y $T$ a partir de las impedancias
+> Obtener la potencia reflejada y transmitida
+> Relacionar $|\Gamma|$ con la relación de onda estacionaria
+? Una onda pasa del vacío a un dieléctrico con $\varepsilon_r=4$. ¿Cuánto vale $\Gamma$?
+* $-1/3$
+- $1/3$
+- $-1/2$
+- $-3/5$
+= $\eta_2=\eta_0/2$, luego $\Gamma=\frac{\eta_2-\eta_1}{\eta_2+\eta_1}=\frac{0.5-1}{0.5+1}=-\frac13$.
+? En ese caso, ¿qué parte de la potencia se transmite al dieléctrico?
+* El 88.9 %
+- El 66.7 %
+- El 33.3 %
+- El 44.4 %
+= $1-|\Gamma|^2=1-1/9=0.889$. Ojo: $T=2/3$ es la relación entre campos, no entre potencias.
+? ¿Qué relación hay siempre entre $\Gamma$ y $T$ en incidencia normal?
+* $T=1+\Gamma$
+- $T=1-\Gamma$
+- $T=1-|\Gamma|^2$
+- $T+\Gamma=1$
+= Sale de la continuidad de $E_t$: incidente más reflejado es igual a transmitido. $1-|\Gamma|^2$ es la fracción de potencia.
+? Si $|\Gamma|=1/3$, la relación de onda estacionaria es…
+* 2
+- 3
+- 1.33
+- 0.5
+= $S=\frac{1+1/3}{1-1/3}=2$. Nunca puede ser menor que 1.
+
+# incidencia-oblicua
+> Definir el plano de incidencia y los tres ángulos
+> Aplicar las leyes de Snell
+> Reconocer la polarización perpendicular y usar $r_\perp$
+? El plano de incidencia es el que forman…
+* el vector $\vec k$ incidente y la normal a la superficie
+- el campo eléctrico y el campo magnético incidentes
+- el campo eléctrico incidente y la normal a la superficie
+- los vectores $\vec k$ reflejado y $\vec E$ reflejado
+= No coincide con la superficie: es perpendicular a ella. Todo el análisis (ángulos y polarizaciones) se refiere a este plano.
+? Un rayo pasa de $n_1=1$ a $n_2=2$ con $\theta_i=30°$. ¿Cuál es el ángulo de transmisión?
+* 14.5°
+- 60°
+- 15°
+- 90°
+= $\sin\theta_t=\frac{n_1}{n_2}\sin\theta_i=0.25$, así que $\theta_t=14.5°$. No es la mitad del ángulo: la proporción es entre senos.
+? En la polarización perpendicular, el campo eléctrico es…
+* perpendicular al plano de incidencia
+- perpendicular a la superficie de separación
+- paralelo al plano de incidencia
+- perpendicular al campo magnético, pero no a $\vec k$
+= «Perpendicular» se refiere al plano de incidencia. En consecuencia, $\vec E$ es paralelo a la superficie.
+? Una onda con $\hat k_i=\frac{1}{\sqrt2}(\hat x+\hat z)$ se refleja en el plano $z=0$. La dirección reflejada es…
+* $\frac{1}{\sqrt2}(\hat x-\hat z)$
+- $\frac{1}{\sqrt2}(-\hat x+\hat z)$
+- $\frac{1}{\sqrt2}(-\hat x-\hat z)$
+- $\frac{1}{\sqrt2}(\hat x+\hat z)$
+= Solo cambia de signo la componente normal a la superficie ($z$). La tangencial ($x$) se conserva: es la ley de la reflexión.
+
+# paralela
+> Usar $r_\parallel$ y distinguirlo de $r_\perp$
+> Calcular el ángulo crítico y saber cuándo existe
+> Calcular el ángulo de Brewster y para qué polarización sirve
+? ¿Cuál es el ángulo crítico al pasar de $n_1=2$ a $n_2=1$?
+* 30°
+- 60°
+- 26.6°
+- 45°
+= $\theta_c=\arcsin(n_2/n_1)=\arcsin0.5=30°$. Con $\arctan(1/2)=26.6°$ se obtiene el ángulo de Brewster.
+? ¿Cuándo puede haber reflexión total?
+* Al pasar de un medio con mayor índice a otro con menor índice
+- Al pasar de un medio con menor índice a otro con mayor índice
+- En cualquier par de medios si el ángulo es bastante grande
+- Solo cuando el segundo medio es un conductor perfecto
+= Hace falta $n_1>n_2$ y $\theta_i\geq\theta_c$. Si $n_2>n_1$, Snell siempre tiene un ángulo de transmisión real.
+? Del vacío a un dieléctrico con $\varepsilon_r=3$, el ángulo de Brewster es…
+* 60°
+- 30°
+- 35.3°
+- 71.6°
+= $\theta_B=\arctan(n_2/n_1)=\arctan\sqrt3=60°$. Usar $\varepsilon_r$ en vez de $\sqrt{\varepsilon_r}$ da 71.6°.
+? Con luz no polarizada que incide con el ángulo de Brewster, la onda reflejada…
+* contiene solo la polarización perpendicular
+- contiene solo la polarización paralela
+- desaparece por completo
+- mantiene las dos polarizaciones por igual
+= En medios no magnéticos, Brewster anula solo $r_\parallel$. La componente perpendicular sí se refleja: así funcionan los filtros polarizadores contra reflejos.
+
+# fibra
+> Explicar el guiado por reflexión total
+> Calcular la apertura numérica y el ángulo de aceptación
+> Explicar la dispersión modal y cómo se reduce
+? ¿Qué condición deben cumplir los índices del núcleo y la cubierta?
+* El del núcleo debe ser mayor que el de la cubierta
+- El de la cubierta debe ser mayor que el del núcleo
+- Los dos deben ser exactamente iguales
+- El de la cubierta debe ser igual al del aire
+= Sin $n_n>n_c$ no hay ángulo crítico ni reflexión total, y la luz escaparía del núcleo.
+? Una fibra tiene $n_n=1.5$ y $n_c=1.4$. Su apertura numérica es…
+* 0.54
+- 0.10
+- 0.29
+- 0.93
+= $\sqrt{1.5^2-1.4^2}=\sqrt{0.29}=0.54$, que equivale a un ángulo de aceptación de 32.6° desde el aire. 0.29 es olvidar la raíz.
+? ¿Por qué se ensancha un pulso en una fibra multimodo?
+* Porque los rayos recorren caminos de distinta longitud
+- Porque el núcleo absorbe parte de la luz del pulso
+- Porque la luz cambia de frecuencia en cada reflexión
+- Porque la cubierta refleja solo una parte de cada rayo
+= Los rayos más inclinados recorren más distancia y llegan más tarde. Es la dispersión modal, que limita la velocidad de transmisión.
+? ¿Qué fibra elimina la dispersión modal?
+* La monomodo
+- La de índice escalonado multimodo
+- La de mayor apertura numérica
+- La de plástico (PMMA)
+= Con un núcleo tan fino solo cabe una trayectoria. La de índice gradual la reduce mucho, pero no la elimina, y una apertura mayor la empeora.

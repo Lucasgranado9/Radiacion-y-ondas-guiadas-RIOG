@@ -4,7 +4,7 @@ Hasta ahora hemos planteado los campos en el vacío. Pero la naturaleza está he
 
 ¿Un medio material modifica la propagación? Sí. La materia está formada por átomos que, de forma muy simplificada, son un núcleo positivo rodeado de una nube de electrones en movimiento, es decir, pequeñas corrientes. Un campo electromagnético **separa** las cargas positivas y negativas y **modifica** esas corrientes; y la nueva disposición de cargas modifica a su vez los campos iniciales.
 
-Aquí repasamos solo lo imprescindible para entender la propagación de ondas en la materia: primero los conductores, luego los dieléctricos y, en el tema siguiente, qué pasa en la superficie de separación entre dos medios.
+Aquí repasamos solo lo imprescindible para entender la propagación de ondas en la materia: primero los conductores, luego los dieléctricos y, en el apartado siguiente, qué pasa en la superficie de separación entre dos medios.
 
 ### 3.1 Materiales conductores
 

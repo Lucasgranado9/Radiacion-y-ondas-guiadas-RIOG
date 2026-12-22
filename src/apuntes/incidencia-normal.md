@@ -18,13 +18,13 @@ $$ \vec E_r(z)=\hat xE_{0r}e^{+jk_0z},\qquad \vec H_r(z)=-\hat y\frac{1}{\eta_0}
 
 $$ \vec E_t(z)=\hat xE_{0t}e^{-\gamma z},\qquad \vec H_t(z)=\hat y\frac{1}{\eta}E_{0t}e^{-\gamma z} $$ (187–188)
 
-donde $\eta$ es la impedancia intrínseca del medio 2 y $\gamma$ su constante de propagación, que incluye las pérdidas por conducción (tema 7):
+donde $\eta$ es la impedancia intrínseca del medio 2 y $\gamma$ su constante de propagación, que incluye las pérdidas por conducción (apartado 7):
 
 $$ \eta=\frac{j\omega\mu}{\gamma},\qquad \gamma=\alpha+j\beta=j\omega\sqrt{\mu\varepsilon}\sqrt{1-j\frac{\sigma}{\omega\varepsilon}} $$ (189–190)
 
 #### Condiciones de contorno en z = 0
 
-Las componentes **tangenciales** de $\vec E$ y $\vec H$ son continuas en la superficie (tema 4):
+Las componentes **tangenciales** de $\vec E$ y $\vec H$ son continuas en la superficie (apartado 4):
 
 $$ \hat n\times(\vec E_i+\vec E_r)=\hat n\times\vec E_t,\qquad \hat n\times(\vec H_i+\vec H_r)=\hat n\times\vec H_t\qquad(z=0) $$ (191–194)
 
@@ -52,7 +52,7 @@ y en el medio 2, el transmitido:
 
 $$ \vec E_2(z)=\hat xTE_{0i}e^{-\gamma z},\qquad \vec H_2(z)=\hat y\frac{T}{\eta}E_{0i}e^{-\gamma z} $$ (203–204)
 
-Si el medio 2 tiene pérdidas, la onda transmitida **se atenúa** con la distancia: el término real de $\gamma$ produce la evanescencia que vimos en el tema 7.
+Si el medio 2 tiene pérdidas, la onda transmitida **se atenúa** con la distancia: el término real de $\gamma$ produce la evanescencia que vimos en el apartado 7.
 
 ### 13.1.1 Medio dieléctrico sin pérdidas
 
