@@ -172,7 +172,7 @@ class Stage3D{
   ribbon(A,B,col,a=.2,step=1){const o={a,tr:true,flat:true};for(let i=step;i<A.length;i+=step)this.quad(A[i-step],A[i],B[i],B[i-step],col,o);}
   // ---- fin del fotograma
   end(){if(!this.on)return;this.on=false;if(this.gl&&!G3.lost)this.render();
-    const x=this.ctx;x.font=this.font;for(const [v,s,col,al] of this.tx){const p=this.P(v[0],v[1],v[2]);x.textAlign=al;x.strokeStyle=alpha(COL.bg,.82);x.lineWidth=4;x.strokeText(s,p[0],p[1]);x.fillStyle=col;x.fillText(s,p[0],p[1]);}
+    const x=this.ctx;x.font=this.font;for(const [v,s,col,al] of this.tx){const p=this.P(v[0],v[1],v[2]),tw=x.measureText(s).width,off=al==='left'?0:al==='right'?tw:tw/2;p[0]=clamp(p[0]-off,6,Math.max(6,this.W-tw-6))+off;x.textAlign=al;x.strokeStyle=alpha(COL.bg,.82);x.lineWidth=4;x.strokeText(s,p[0],p[1]);x.fillStyle=col;x.fillText(s,p[0],p[1]);}
     if(this.shot){this.shot=false;const c=document.createElement('canvas');c.width=this.cv.width;c.height=this.cv.height;const q=c.getContext('2d');q.fillStyle=COL.bg;q.fillRect(0,0,c.width,c.height);if(this.gl)q.drawImage(G3.cv,0,0);q.drawImage(this.cv,0,0);c.toBlob(b=>{const u=URL.createObjectURL(b),a=h('a',{href:u,download:'laboratorio-'+(this.o.label.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'))+'.png'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);});}}
   render(){const gl=G3.gl,T=G3.tri,c=this.cam,pe=c.persp;gl.viewport(0,0,G3.cv.width,G3.cv.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

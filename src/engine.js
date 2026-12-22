@@ -42,7 +42,7 @@ class Plot2D{
   constructor(parent,o={}){
     this.o=Object.assign({height:'170px',x:[-10,10],y:[-1,1],xt:'int',title:'',xl:'n',equal:false},o);
     if(/^log₁₀ f/.test(this.o.xl)){this.o.dec='Hz';this.o.xl='frecuencia';}else if(/^log₁₀/.test(this.o.xl)){this.o.dec='';this.o.xl=this.o.xl.replace(/^log₁₀ ?/,'').replace(/^\((.*)\)$/,'$1');}
-    this.wrap=h('div',{class:'plot'});this.tt=h('div',{class:'ptt'});this.cv=h('canvas',{style:'height:calc('+this.o.height+' + 6px)',role:'img','aria-label':this.o.title||'Gráfica'});
+    this.wrap=h('div',{class:'plot'});this.tt=h('div',{class:'ptt'});this.cv=h('canvas',{style:'height:'+(this.o.equal?'min(calc('+this.o.height+' + 6px),94vw)':'calc('+this.o.height+' + 6px)'),role:'img','aria-label':this.o.title||'Gráfica'});
     this.wrap.append(this.tt,this.cv);parent.append(this.wrap);this.ctx=this.cv.getContext('2d');this.W=1;this.H=1;this.dpr=1;this.cs=[];PLOTS.push(this);
     this.cv.addEventListener('pointermove',e=>{const b=this.cv.getBoundingClientRect();this.mx=e.clientX-b.left;this.my=e.clientY-b.top;});this.cv.addEventListener('pointerleave',()=>{this.mx=null;});
     this.cv._resize=()=>this.resize();track(this.cv);this.resize();}
